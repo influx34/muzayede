@@ -1,10 +1,15 @@
 name: Build macOS
 on:
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Build one package or both
+        type: choice
+        default: both
+        options: [both, arm64, x64]
   push:
     branches: [main]
     paths:
-      - '.github/workflows/mac.yml'
       - 'desktop/**'
       - 'shared/src/commonMain/**'
       - 'shared/src/jvmMain/**'
@@ -20,12 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            arch: arm64
-          - os: macos-15-intel
-            arch: x64
-    runs-on: ${{ matrix.os }}
+        arch: ${{ fromJSON(inputs.architecture == 'arm64' && '["arm64"]' || inputs.architecture == 'x64' && '["x64"]' || '["arm64","x64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-26' || 'macos-15-intel' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
