@@ -1,0 +1,295 @@
+package tr.muzayede.ui
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tr.muzayede.data.*
+import tr.muzayede.engine.*
+import tr.muzayede.judge.*
+import java.util.Locale
+
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.zIndex
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+@Composable
+fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
+    val series = s.session?.series
+    val match = s.session?.match ?: return
+    val index = match.visibleIndex
+    val pending = match.pending
+    val sale = pending?.let { game.sales[it] }
+    val recipient = sale?.player
+    val moving = sale != null
+    val automatic = match.autoNumber > 0
+    val player = game.turn
+    val color = team(player)
+    val auction = game.phase == Phase.AUCTION
+    val shared = game.phase == Phase.SHARED
+    var end by remember { mutableStateOf(false) }
+    val count = index+1
+    val total = game.pool.size
+    if (game.phase == Phase.FINISHED && !moving) {
+        Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+            Action("Jüri sonucunu göster",onClick=vm::resume)
+        }
+        return
+    }
+    val scroll = rememberScrollState()
+    val flight = remember(index, pending) { Animatable(0f) }
+    val reveal = remember(index) { Animatable(0f) }
+    var source by remember { mutableStateOf(Offset.Zero) }
+    val targets = remember { mutableStateMapOf<Int, Offset>() }
+    LaunchedEffect(index) {
+        reveal.animateTo(1f,tween(230,easing=LinearOutSlowInEasing))
+    }
+    LaunchedEffect(match.id, pending, s.error) {
+        if (!moving || s.error != null) return@LaunchedEffect
+        if (scroll.value > 0) scroll.animateScrollTo(0, tween(220))
+        delay(if (automatic) 1000 else 155)
+        flight.animateTo(1f, tween(660, easing=FastOutSlowInEasing))
+        delay(130)
+        vm.arrived(match)
+    }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled=!moving).padding(horizontal=14.dp),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            Gap(9)
+            Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+                TinyButton(Glyph.Back,"Kaydet ve çık",onClick=vm::back)
+                Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
+                    Caption(if(series==null) "Ürün $count / $total" else
+                        "Tur " + (series.rounds.size+1) + "   •   Ürün $count / $total",Gold)
+                    Text(game.category,color=Paper,fontWeight=FontWeight.Bold,fontSize=17.sp,lineHeight=21.sp)
+                }
+                if (series != null && !moving) TinyButton(Glyph.Cup,"Turnuvayı sonlandır",Gold) { end = true }
+            }
+            Gap(11)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                repeat(total) { i ->
+                    val fill by animateColorAsState(when { i < index -> Green; i == index -> Gold; else -> Edge },
+                        tween(270),label="Ürün ilerlemesi")
+                    Box(Modifier.weight(1f).height(4.dp).background(fill,CircleShape))
+                }
+            }
+            Gap(14)
+            val shape = RoundedCornerShape(22.dp)
+            Box(Modifier.fillMaxWidth().zIndex(2f).onGloballyPositioned {
+                source = it.positionInRoot() + Offset(it.size.width/2f,it.size.height/2f)
+            }.graphicsLayer {
+                val p = flight.value
+                val diff = (recipient?.let { targets[it] } ?: source) - source
+                translationX = diff.x * p
+                translationY = diff.y * p - 32.dp.toPx()*sin(Math.PI.toFloat()*p) + (1f-reveal.value)*10.dp.toPx()
+                rotationZ = (if (recipient==0) -1 else 1)*5f*sin(Math.PI.toFloat()*p)
+                scaleX = (1f - .93f*p) * (.94f + .06f*reveal.value)
+                scaleY = scaleX
+                alpha = reveal.value * (1f - ((p-.90f)*10f).coerceIn(0f,1f))
+            }.heightIn(min=108.dp).clip(shape)
+                .background(Brush.linearGradient(listOf(Color(0xFF302639),Color(0xFF413022),Color(0xFF2B2335))))
+                .border(1.dp,Gold.copy(.54f),shape).padding(17.dp),
+                contentAlignment=Alignment.Center) {
+                val item = game.pool[index]
+                val sz = when { item.length>44 -> 22; item.length>24 -> 26; else -> 32 }
+                Text(item, Modifier.testTag("current"), color=Gold, fontWeight=FontWeight.Black,
+                    fontSize=sz.sp,lineHeight=(sz+5).sp,textAlign=TextAlign.Center)
+            }
+            Gap(13)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                repeat(2) { i ->
+                    PlayerCard(game, i, if (moving) i == recipient else !shared && player==i,
+                        Modifier.weight(1f).fillMaxHeight(), index, recipient==i, flight) { targets[i]=it }
+                }
+            }
+            Gap(14)
+            if (sale != null) {
+                val intro = remember(index) { Animatable(0f) }
+                LaunchedEffect(index) { intro.animateTo(1f,tween(175)) }
+                BoxCard(Modifier.graphicsLayer {
+                    alpha=intro.value
+                    translationY = 9.dp.toPx()*(1f-intro.value)
+                }, border = team(sale.player).copy(.46f)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Mark(if(automatic) Glyph.Next else Glyph.Check, Green,28)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            val heading = when {
+                                automatic -> "Otomatik aktarım " + match.autoNumber + " / " + match.automatic
+                                sale.price > 0 -> "Satıldı"
+                                else -> "Ücretsiz aktarım"
+                            }
+                            Text(heading,color=Green,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                            Gap(4)
+                            Text(game.names[sale.player] + "  ·  " +
+                                (if(sale.price==0) "Ücretsiz" else sale.price.toString()+" puan"),
+                                color=team(sale.player),fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
+                        }
+                    }
+                }
+            } else if (auction) {
+                AuctionControls(game,vm)
+            } else {
+                BoxCard {
+                    Caption(if(shared) "Ortak karar" else "Dağıtım hakkı", if(shared) Gold else color)
+                    Gap(4)
+                    Text(if(shared) "Ürün kime gitsin?" else game.names[player] + " seçiyor",
+                        fontSize=21.sp, fontWeight=FontWeight.ExtraBold,color=Paper)
+                    Gap(5)
+                    Hint(if(shared) "İkinizin de bütçesi bitti. Ürünleri birlikte dağıtın."
+                        else game.names[1-player] + " bütçesini bitirdi. Bu ürünü alabilir ya da rakibine verebilirsin.")
+                }
+                Gap(10)
+                if (shared) {
+                    repeat(2) { i ->
+                        Action(game.names[i]+"  ·  Ücretsiz",color=team(i)) { vm.give(game,i) }
+                        Gap(8)
+                    }
+                } else {
+                    Action("Kendime al  ·  1 puan", color=color) { vm.give(game,player) }
+                    Gap(8)
+                    Action("Rakibime ücretsiz ver  ·  0 puan",color=Paper,dark=true) { vm.give(game,1-player) }
+                }
+            }
+            if (series != null && !moving) {
+                Gap(12)
+                TextButton({end=true}) {
+                    Mark(Glyph.Cup,Gold,17)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Seri " + series.wins.joinToString(" – ") + "    •    Turnuvayı sonlandır",color=Mist)
+                }
+            }
+            Gap(16)
+        }
+    }
+    if (end) Confirm("Turnuvayı sonlandır?", "Bu tur yarıda kalır. Şampiyonu tamamlanan turların galibiyet sayısı belirler.",
+        "Sonlandır",{end=false},vm::endSeries)
+}
+
+@Composable
+private fun PlayerCard(game: Game, i: Int, active: Boolean, modifier: Modifier,
+                       index: Int, incoming: Boolean, flight: Animatable<Float, AnimationVector1D>,
+                       onTarget: (Offset) -> Unit) {
+    val color=team(i)
+    val visible = game.sales.take(index)
+    val roster = visible.mapIndexedNotNull { n, award -> game.pool[n].takeIf { award.player==i } }
+    val balance = game.budget - visible.sumOf { if(it.player==i) it.price else 0 }
+    val bid=game.bids[i]
+    val shape=RoundedCornerShape(19.dp)
+    val line by animateColorAsState(if(active) color else Edge, label="Sıra")
+    Column(modifier.clip(shape).background(Panel)
+        .background(Brush.verticalGradient(listOf(color.copy(if(active) .17f else .06f),Color.Transparent)))
+        .border(if(active) 2.dp else 1.dp,line,shape).padding(12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).background(color,CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text(game.names[i],color=color,fontWeight=FontWeight.ExtraBold,fontSize=18.sp,lineHeight=21.sp)
+        }
+        Gap(7)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Mark(Glyph.Coin,Gold,18)
+            Spacer(Modifier.width(4.dp))
+            RollingText("$balance",Paper,24)
+            Spacer(Modifier.width(5.dp))
+            Text("puan",color=Mist,fontSize=12.sp)
+        }
+        Gap(6)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                repeat(game.capacity) { n ->
+                    val target = n == roster.size
+                    val slot = if (target) Modifier.onGloballyPositioned {
+                        onTarget(it.positionInRoot()+Offset(it.size.width/2f,it.size.height/2f))
+                    } else Modifier
+                    Box(Modifier.weight(1f).height(6.dp).then(slot)
+                        .graphicsLayer {
+                            val bounce = if (incoming && target) ((flight.value-.74f)*4f).coerceIn(0f,1f) else 0f
+                            scaleY = 1f + 1.6f*sin(Math.PI.toFloat()*bounce)
+                        }.background(when {
+                            n<roster.size -> color
+                            incoming && target -> Gold
+                            else -> Color(0xFF42465F)
+                        },CircleShape))
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(roster.size.toString()+"/"+game.capacity,color=Mist,fontSize=12.sp,fontWeight=FontWeight.Bold)
+        }
+        Gap(8)
+        if (roster.isEmpty()) Hint("Kadro boş")
+        roster.forEach { item ->
+            val appear = remember(item) { Animatable(0f) }
+            LaunchedEffect(item) { appear.animateTo(1f,tween(300)) }
+            Text("•  "+item,Modifier.graphicsLayer {
+                alpha=appear.value
+                translationY = -7.dp.toPx()*(1f-appear.value)
+            },color=Paper,fontSize=13.sp,lineHeight=17.sp)
+            Gap(2)
+        }
+        Spacer(Modifier.weight(1f))
+        Gap(9)
+        HorizontalDivider(color=Edge)
+        Gap(7)
+        Text("Son teklif   "+(if(bid>0) "$bid" else "—"),color=if(bid>0) color else Mist,
+            fontSize=13.sp,fontWeight=FontWeight.SemiBold,lineHeight=17.sp)
+    }
+}
+
+@Composable
+private fun AuctionControls(game: Game, vm: MuzayedeViewModel) {
+    val current=game.turn
+    val color=team(current)
+    val leader=game.leader
+    var amount by rememberSaveable(game.revision) { mutableIntStateOf(game.minimum) }
+    BoxCard(pad=13) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Caption("En yüksek teklif")
+                Gap(4)
+                RollingText(if(leader == null) "Henüz teklif yok" else game.names[leader] + "  ·  " + game.high + " puan",
+                    if (leader == null) Paper else team(leader),16)
+            }
+            Mark(Glyph.Gavel,if (leader==null) Mist else Gold,26)
+        }
+        Gap(11)
+        HorizontalDivider(color=Edge)
+        Gap(11)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Caption("Sırada",color)
+                RollingText(game.names[current],Paper,17)
+            }
+            if(game.canBid) Stepper(amount,game.minimum,game.balances[current],"Teklif",tint=color) { amount=it }
+            else Hint("Bütçe yetmiyor",Modifier.weight(1.2f),Gold)
+        }
+    }
+    Gap(12)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Action("Teklif Ver",Modifier.weight(1.22f),color,enabled=game.canBid) { vm.bid(game,amount) }
+        Action("SAT",Modifier.weight(1f),Green,Glyph.Gavel,enabled=game.canSell) { vm.sell(game) }
+    }
+}
