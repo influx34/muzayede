@@ -33,11 +33,21 @@ data class Series(
     val names: List<String>,
     val budget: Int,
     val capacity: Int,
-    val rounds: List<Round> = emptyList()
+    val rounds: List<Round> = emptyList(),
+    // Zero retains the open-ended format of games saved before scheduling.
+    val roundLimit: Int = 0
 ) {
     init {
         require(names.size == 2 && names.none { it.isBlank() })
         require(budget in 1..999 && capacity in 1..10)
+        require(roundLimit == 0 || roundLimit in 2..99)
+        if (roundLimit != 0) {
+            require(rounds.size <= roundLimit + 1)
+            if (extraPlayed) {
+                val regulation = rounds.take(roundLimit)
+                require(regulation.count { it.winner == 0 } == regulation.count { it.winner == 1 })
+            }
+        }
         require(rounds.distinctBy { it.time }.size == rounds.size)
         require(rounds.all { accepts(it) })
     }
@@ -50,7 +60,12 @@ data class Series(
 
     val champion: Int? get() = leadingPlayer(wins)
 
+    val atLimit: Boolean get() = roundLimit > 0 && rounds.size >= roundLimit
+    val extraPlayed: Boolean get() = atLimit && rounds.size > roundLimit
+    val canBreakTie: Boolean get() = atLimit && !extraPlayed && champion == null
+
     fun add(round: Round): Series {
+        if (atLimit && !canBreakTie) return this
         if (rounds.any { it.time == round.time } || !accepts(round)) return this
         return copy(rounds = rounds + round)
     }

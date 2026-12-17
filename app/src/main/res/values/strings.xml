@@ -63,9 +63,10 @@
     <string name="tie_series">"The series is tied!"</string>
     <string name="wins">"Wins"</string>
     <string name="start_tie">"Start tiebreaker"</string>
-    <string name="play_tie">"Play a tiebreaker"</string>
+    <string name="play_tie">"Break the tie"</string>
+    <string name="tiebreak_hint">"Play one extra round or finish tied. If the extra round ends in a draw, the tournament stays tied."</string>
     <string name="tie">"Tie"</string>
-    <string name="end_after">"Your series score will be saved. If it’s a tie, you can play an extra round."</string>
+    <string name="end_after">"Save the current score as the final result? You won’t be able to add more rounds."</string>
     <string name="matches">"Games"</string>
     <string name="tournaments">"Tournaments"</string>
     <string name="empty_history">"No results yet"</string>
@@ -73,6 +74,8 @@
     <string name="close">"Close"</string>
     <string name="search_categories">"Search categories"</string>
     <string name="new_round">"New round"</string>
+    <string name="series_rounds">"Rounds"</string>
+    <string name="round_progress">"Round %1$d / %2$d"</string>
     <string name="players">"Players"</string>
     <string name="each">"Per player"</string>
     <string name="budget">"Budget"</string>
@@ -114,7 +117,7 @@
     <string name="rule_3">"SELL becomes available after the first bid. If you don’t want to raise, tap SELL. The highest bidder gets the item and pays only when the sale closes."</string>
     <string name="rule_4">"As soon as one lineup is full, every remaining item moves to the other player for free, one at a time. This rule takes priority over budgets."</string>
     <string name="rule_5">"If both players have open slots and only one has points left, that player can take each item for 1 point or give it away for free. If both run out, decide together who gets each remaining item."</string>
-    <string name="rule_6">"The judge scores only the two completed lineups against four criteria worth 100 points in total. Prices, money left and previous wins never count. Each tournament win earns one point. Draws earn none. End a tied series with an optional tiebreaker."</string>
+    <string name="rule_6">"The judge scores only the two completed lineups against four criteria worth 100 points in total. Prices, money left and previous wins never count. Choose 2–99 rounds for a tournament. Each win earns one point and a draw earns none. The most wins take the title. If the score is tied after all planned rounds, you can play one extra round."</string>
     <string name="language">"Game language"</string>
     <string name="language_note">"New games and rounds use only the 105 categories in your selected language."</string>
     <string name="step_down">"Decrease %1$s"</string>

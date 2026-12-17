@@ -94,8 +94,13 @@ fun Play(s: MuzayedeState, game: Game, vm: ArenaController) {
             Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
                 TinyButton(Glyph.Back,ui(R.string.save_exit),onClick=vm::back)
                 Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
-                    Caption(if(series==null) ui(R.string.item_number, count, total) else
-                        ui(R.string.series_number, series.rounds.size + 1, count, total),Gold)
+                    Caption(when {
+                        series == null -> ui(R.string.item_number, count, total)
+                        s.session.tieBreak -> ui(R.string.tie_round) + "   •   " + ui(R.string.item_number, count, total)
+                        series.roundLimit > 0 -> ui(R.string.round_progress, series.rounds.size + 1, series.roundLimit) +
+                            "   •   " + ui(R.string.item_number, count, total)
+                        else -> ui(R.string.series_number, series.rounds.size + 1, count, total)
+                    }, Gold)
                     Text(game.category,color=Paper,fontWeight=FontWeight.Bold,fontSize=if (wide) 24.sp else 17.sp,lineHeight=if (wide) 29.sp else 21.sp)
                 }
                 if (series != null && !moving) TinyButton(Glyph.Cup,ui(R.string.end_series),Gold) { end = true }

@@ -25,7 +25,9 @@ data class Setup(
     val title: String = "",
     val manual: String = "",
     val tournament: Boolean = false,
-    val continuing: Boolean = false
+    val continuing: Boolean = false,
+    val roundLimit: Int = 5,
+    val tieBreak: Boolean = false
 )
 
 data class MuzayedeState(
@@ -125,13 +127,17 @@ class ArenaController(
 
     fun edit(setup: Setup) = _state.update { it.copy(setup = setup) }
 
-    fun setup(tournament: Boolean, continuing: Boolean = false) {
+    fun setup(tournament: Boolean, continuing: Boolean = false, tieBreak: Boolean = false) {
         if (writing) return
         val previous = if (continuing) s.session?.series else null
+        if (continuing && (previous == null || s.archived || s.session?.match != null)) return
+        if (tieBreak && previous?.canBreakTie != true) return
+        if (!tieBreak && previous?.atLimit == true) return
         val config = if (previous != null) {
             val others = s.categories.filter { c -> previous.rounds.none { it.game.category == c.title } }
             Setup(previous.names, previous.budget, previous.capacity,
-                others.randomOrNull() ?: s.categories.randomOrNull(), tournament = true, continuing = true)
+                others.randomOrNull() ?: s.categories.randomOrNull(), tournament = true, continuing = true,
+                roundLimit = previous.roundLimit, tieBreak = tieBreak || s.session?.tieBreak == true)
         } else Setup(names = List(2) { ui(R.string.player_default, it + 1) },
             preset = s.categories.firstOrNull { it.title == "Kahvaltı menüsü" || it.title == "Breakfast menu" }
             ?: s.categories.firstOrNull(), tournament = tournament)
@@ -139,8 +145,14 @@ class ArenaController(
     }
 
     fun start() = runAction(ui(R.string.loading_pool)) {
+        if (s.page != Page.SETUP) return@runAction
         val cfg = s.setup
         val previous = s.session.takeIf { cfg.continuing }
+        if (cfg.continuing) {
+            val series = previous?.series ?: return@runAction
+            if (previous.match != null || series.atLimit && !(cfg.tieBreak && series.canBreakTie)) return@runAction
+            if (cfg.tieBreak && series.roundLimit != 0 && !series.canBreakTie) return@runAction
+        } else if (cfg.tournament) require(cfg.roundLimit in 2..99)
         val names = previous?.series?.names ?: cfg.names.map { it.trim() }.also { players ->
             require(players.all { it.isNotBlank() } && players.distinctBy { it.lowercase(ui.locale) }.size == 2) {
                 ui(R.string.distinct_players)
@@ -154,10 +166,10 @@ class ArenaController(
             moderation.plan(title, cfg.preset, cfg.manual.lines(), cfg.capacity * 2, store.recent(title))
         }
         val game = Engine.start(names, cfg.budget, cfg.capacity, plan.category.title, plan.pool)
-        val series = previous?.series ?: if (cfg.tournament) Series(names, cfg.budget, cfg.capacity) else null
+        val series = previous?.series ?: if (cfg.tournament) Series(names, cfg.budget, cfg.capacity, roundLimit = cfg.roundLimit) else null
         val id = maxOf(System.currentTimeMillis(), (series?.rounds?.lastOrNull()?.time ?: 0) + 1)
         val match = Match(id, game, plan.category)
-        val active = Session(previous?.id ?: id, match, series, previous?.tieBreak == true)
+        val active = Session(previous?.id ?: id, match, series, cfg.tieBreak)
         // Keep completed rounds when replacing a tournament with a new game.
         val abandoned = s.session?.series?.takeIf { !cfg.continuing && it.rounds.isNotEmpty() }
         io { store.save(active, ended = abandoned, newPool = game) }
@@ -213,11 +225,12 @@ class ArenaController(
         }
         val round = Round(match.game, verdict, match.id, match.category.criteria, match.automatic)
         val series = active.series?.add(round)
-        val ended = series != null && active.tieBreak && series.champion != null
+        val showSummary = series != null && (series.atLimit || active.tieBreak)
+        val ended = showSummary && series?.canBreakTie != true
         val next = if (series == null || ended) null else active.copy(match = null, series = series)
         io { store.save(next, round, series.takeIf { ended }) }
-        _state.update { it.copy(session = next, page = Page.RESULT, round = round, board = series,
-            fromBoard = ended, archived = false) }
+        _state.update { it.copy(session = next, page = if (showSummary) Page.SERIES else Page.RESULT,
+            round = round, board = series, fromBoard = false, archived = false) }
     }
 
     fun board() {
@@ -230,12 +243,9 @@ class ArenaController(
         _state.update { it.copy(page = Page.SERIES, session = null, board = series, archived = false) }
     }
 
-    fun tieBreak() = runAction {
-        val series = s.board ?: return@runAction
-        if (series.champion != null || s.session != null || s.archived) return@runAction
-        val active = Session(System.currentTimeMillis(), series = series, tieBreak = true)
-        io { store.save(active) }
-        _state.update { it.copy(session = active, page = Page.SERIES) }
+    fun breakTie() {
+        if (s.page == Page.SERIES && s.session?.series?.canBreakTie == true && !s.archived)
+            setup(tournament = true, continuing = true, tieBreak = true)
     }
 
     fun record(record: Record) {

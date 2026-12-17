@@ -111,9 +111,12 @@ fun SetupScreen(s: MuzayedeState, vm: ArenaController) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     val count = cfg.capacity*2
     val custom = cfg.preset == null
+    val series = s.session?.series?.takeIf { cfg.continuing }
     AdaptiveScreen { wide ->
         Header(when {
-            cfg.continuing && s.session?.tieBreak == true -> ui(R.string.tie_round)
+            cfg.tieBreak || cfg.continuing && s.session?.tieBreak == true -> ui(R.string.tie_round)
+            series != null && series.roundLimit > 0 ->
+                ui(R.string.round_progress, series.rounds.size + 1, series.roundLimit)
             cfg.continuing -> ui(R.string.new_round)
             cfg.tournament -> ui(R.string.new_series)
             else -> ui(R.string.new_match)
@@ -155,14 +158,28 @@ fun SetupScreen(s: MuzayedeState, vm: ArenaController) {
                 Caption(ui(R.string.category), modifier = Modifier.fillMaxWidth())
                 Gap(8)
             } else Label(ui(R.string.category))
-            BoxCard(Modifier.clickable { choose=true },border=Gold.copy(.5f),bg=Gold.copy(.07f)) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
+            BoxCard(border=Gold.copy(.5f),bg=Gold.copy(.07f),pad=0) {
+                Row(Modifier.fillMaxWidth().clickable { choose=true }.padding(16.dp),
+                    verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Caption(ui.quantity(R.plurals.preset_count, s.categories.size, s.categories.size), Gold)
                         Gap(4)
                         Text(cfg.preset?.title ?: ui(R.string.pick_preset), color=Paper, fontSize=18.sp,fontWeight=FontWeight.Bold)
                     }
                     Mark(Glyph.Next,Gold)
+                }
+                if (cfg.tournament && !cfg.continuing) {
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Gold.copy(.2f))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(ui(R.string.series_rounds), color = Paper, fontWeight = FontWeight.Bold)
+                            Hint("2 – 99")
+                        }
+                        Stepper(cfg.roundLimit, 2, 99, ui(R.string.series_rounds)) {
+                            vm.edit(cfg.copy(roundLimit = it))
+                        }
+                    }
                 }
             }
             Gap(8)
@@ -195,7 +212,11 @@ fun SetupScreen(s: MuzayedeState, vm: ArenaController) {
             Gap(20)
             Hint(ui.quantity(R.plurals.setup_summary, count, count))
             Gap(10)
-            Action(if(cfg.tournament) ui(R.string.start_round) else ui(R.string.start_match),icon=Glyph.Play) {
+            Action(when {
+                cfg.tieBreak -> ui(R.string.start_tie)
+                cfg.tournament -> ui(R.string.start_round)
+                else -> ui(R.string.start_match)
+            },icon=Glyph.Play) {
                 if (!cfg.continuing && s.session != null) confirm = true else vm.start()
             }
         }

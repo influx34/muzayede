@@ -63,9 +63,10 @@
     <string name="tie_series">"Seri berabere!"</string>
     <string name="wins">"Galibiyet sayısı"</string>
     <string name="start_tie">"Final turunu başlat"</string>
-    <string name="play_tie">"Final turu oyna"</string>
+    <string name="play_tie">"Beraberliği bitir"</string>
+    <string name="tiebreak_hint">"Turnuvayı berabere bitirebilir ya da tek bir final turu oynayabilirsiniz. Final turu da berabere biterse eşitlik korunur."</string>
     <string name="tie">"Berabere"</string>
-    <string name="end_after">"Seri skoru kaydedilecek. Beraberlik varsa bir final turu daha oynayabilirsin."</string>
+    <string name="end_after">"Mevcut skor turnuva sonucu olarak kaydedilsin mi? Daha sonra yeni tur ekleyemezsin."</string>
     <string name="matches">"Maçlar"</string>
     <string name="tournaments">"Turnuvalar"</string>
     <string name="empty_history">"Henüz kayıt yok"</string>
@@ -73,6 +74,8 @@
     <string name="close">"Kapat"</string>
     <string name="search_categories">"Kategori ara"</string>
     <string name="new_round">"Yeni tur"</string>
+    <string name="series_rounds">"Tur sayısı"</string>
+    <string name="round_progress">"Tur %1$d / %2$d"</string>
     <string name="players">"Oyuncular"</string>
     <string name="each">"Kişi başına"</string>
     <string name="budget">"Bütçe"</string>
@@ -114,7 +117,7 @@
     <string name="rule_3">"İlk tekliften itibaren SAT düğmesi açılır. Sıradaki oyuncu artırmak istemezse SAT’a dokunur. Ürün en yüksek teklifi verene gider. Sadece onun bütçesi, satış anında azalır."</string>
     <string name="rule_4">"İlk kadro tamamlandığı anda kalan tüm ürünler rakibe ücretsiz gider. Bu kural bütçeye bakılmadan önce uygulanır."</string>
     <string name="rule_5">"İkinizde de yer varsa ve birinizin puanı biterse puanı kalan oyuncu her ürünü 1 puana alabilir ya da rakibine bedava verebilir. İkinizde de puan kalmazsa birlikte ücretsiz dağıtın."</string>
-    <string name="rule_6">"Jüri yalnızca tamamlanan kadroları kategoriye özel ölçütlerle 100 üzerinden değerlendirir. Bütçe, fiyat ve önceki sonuçlar etkisizdir. Turnuvada galibiyet 1 puan, beraberlik 0 puandır. Seriyi eşit bitirirseniz final turu açabilirsiniz."</string>
+    <string name="rule_6">"Jüri yalnızca tamamlanan kadroları kategoriye özel ölçütlerle 100 üzerinden değerlendirir. Bütçe, fiyat ve önceki sonuçlar etkisizdir. Turnuva için 2–99 tur seçin. Galibiyet 1 puan, beraberlik 0 puandır. En çok turu kazanan şampiyon olur. Planlanan turlar eşitlikle biterse bir defaya mahsus final turu oynayabilirsiniz."</string>
     <string name="language">"Oyun dili"</string>
     <string name="language_note">"Yeni oyunlarda ve turlarda yalnızca seçtiğin dildeki 105 kategori görünür."</string>
     <string name="step_down">"%1$s azalt"</string>

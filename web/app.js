@@ -19,6 +19,8 @@ const db = {lang:navigator.language.startsWith('tr') ? 'tr' : 'en',sound:true,
   active:null, games:[], series:[], recent:{}}
 let writable = true
 try { Object.assign(db,JSON.parse(localStorage.getItem(key) || '{}')) } catch { writable=false }
+// Older saves had open-ended tournaments. Preserve all rounds and the current match.
+if (db.active?.tournament && !db.active.planned) db.active.planned=Math.max(5,db.active.ids.length+1)
 const t = (tr,en) => db.lang === 'tr' ? tr : en
 const unit = n => t(n+' puan',n+' '+(n===1?'pt':'pts'))
 const locale = () => t('tr-TR','en-US')
@@ -140,12 +142,33 @@ function rules() {
       'When your opponent runs out, take each item for 1 point or give it away for free. If both budgets run out, decide together.'),
     t('Bir kadro dolarsa diğer oyuncu kalan her ürünü ücretsiz alır. Bu kural bütçeden önce gelir.',
       'When one lineup fills, all remaining items go to the other player for free, regardless of budget.'),
-    t('Jüri sadece kadroları değerlendirir. Turnuvada her galibiyet 1 puandır. Beraberlikte puan yazılmaz. Seri eşitse final turu oynayabilirsiniz.',
-      'The judge only looks at the lineups. Each tournament win adds 1 point. Draws give no points. Play a tiebreaker if the series ends level.')
+    t('Jüri sadece kadroları değerlendirir. Turnuvada 2–99 tur seçin. Her galibiyet 1 puandır. Beraberlikte puan yazılmaz. Tüm turlar sonunda seri eşitse bir kez ek tur oynayabilirsiniz.',
+      'The judge only looks at the lineups. Choose 2–99 tournament rounds. Each win adds 1 point. Draws give no points. If the series ends level, you can play one extra round.')
   ]
   page('rules',head(t('Oyun kuralları','How to play'))+`<ol class="panel">${tips.map(x=>`<li>${x}</li>`).join('')}</ol>`)
 }
 const options=()=>catalogs[db.lang]
+function roundLabel(series,number) {
+  if (!series.planned) return ''
+  return number>series.planned?t('Ek tur','Tiebreaker'):t('Tur ','Round ')+number+' / '+series.planned
+}
+function roundStepper() {
+  return `<div class="between round-count">
+    <label for="roundCount">${t('Tur sayısı','Rounds')}<em>2–99</em></label>
+    <div class="row stepper">
+      ${btn('roundMinus','','Minus','',`aria-label="${t('Tur sayısını azalt','Fewer rounds')}"`)}
+      <input type="text" id="roundCount" inputmode="numeric" maxlength="2" value="5">
+      ${btn('roundPlus','','Plus','',`aria-label="${t('Tur sayısını artır','More rounds')}"`)}
+    </div>
+  </div>`
+}
+function changeRounds(delta=0) {
+  const input=$('#roundCount')
+  const n=Number(input.value)
+  if (delta) input.value=Math.max(2,Math.min(99,n+delta))
+  $('[data-act="roundMinus"]').disabled=Number(input.value)<=2
+  $('[data-act="roundPlus"]').disabled=Number(input.value)>=99
+}
 const field=(id,name,value,attrs='')=>`<label>${name}<input id="${id}" value="${escape(value)}" ${attrs}></label>`
 function setup(tournament,continuing=false) {
   const a=continuing && db.active
@@ -155,7 +178,7 @@ function setup(tournament,continuing=false) {
     first=options().findIndex(c=>!played.has(c.title))
   }
   draft={tournament,continuing,preset:Math.max(0,first),manual:false}
-  const title=a?t('Yeni tur','New round'):tournament?t('Yeni turnuva','New tournament'):t('Yeni oyun','New game')
+  const title=a?roundLabel(a,a.ids.length+1):tournament?t('Yeni turnuva','New tournament'):t('Yeni oyun','New game')
   page('setup',`${head(title)}
     <section class="panel"><h2>${t('Oyuncular','Players')}</h2>
       <div class="pair">${sides(i=>`<div class="p${i}">${field('player'+i,`<i class="dot"></i>${t('Oyuncu','Player')} ${i+1}`,a?a.names[i]:t('Oyuncu ','Player ')+(i+1),
@@ -166,6 +189,7 @@ function setup(tournament,continuing=false) {
       </div>
     </section>
     <section class="panel"><h2>${t('Kategori','Category')}</h2>
+      ${tournament&&!continuing?roundStepper():''}
       ${btn('choose',`<span id="category">${escape(options()[draft.preset].title)}</span>${icon('Next')}`,'','picker')}
       <div class="pair">${btn('random',t('Rastgele','Random'),'Dice')}${btn('manual',t('Özel','Custom'),'Edit')}</div>
       <div id="manual" hidden>${field('topic',t('Kategori adı','Category name'),'','maxlength="100"')}
@@ -199,6 +223,10 @@ function categoryDialog() {
 }
 function start() {
   const {continuing,tournament,manual,preset}=draft
+  const planned=continuing?db.active.planned:tournament?Number($('#roundCount').value):1
+  if (tournament && !continuing && (!Number.isInteger(planned)||planned<2||planned>99))
+    return toast(t('2 ile 99 arasında bir tur sayısı gir.','Enter a round count between 2 and 99.'))
+  if (continuing && db.active.ids.length>=planned && !canBreakTie(db.active)) return
   const names=seats.map(i=>$('#player'+i).value.trim())
   const budget=Number($('#budget').value), capacity=Number($('#capacity').value)
   if (names.includes('') || names[0].toLocaleLowerCase(locale())===names[1].toLocaleLowerCase(locale()))
@@ -214,7 +242,7 @@ function start() {
     const next=engine('planStart',{names,budget,capacity,category,language:db.lang,title,manual:items,avoid:db.recent[recentKey]||[]})
     if (!continuing) {
       archiveSeries()
-      db.active={names,budget,capacity,tournament,ids:[]}
+      db.active={names,budget,capacity,tournament,planned,ids:[]}
     }
     db.active.match={...next,seen:0,automatic:0}
     db.recent[recentKey]=next.game.pool
@@ -300,7 +328,7 @@ function play(animate=true) {
   }
   const item=pool[seen]
   page('play',`${head(escape(g.category),a.tournament?roundBtn('end',t('Turnuvayı bitir','End tournament'),'Cup'):'',
-    t('Ürün ','Item ')+(seen+1)+' / '+pool.length)}
+    (a.tournament?roundLabel(a,a.ids.length+1)+' · ':'')+t('Ürün ','Item ')+(seen+1)+' / '+pool.length)}
     ${progress(seen+1,pool.length,'gold')}
     <div class="arena">
       <section class="lot" data-index="${seen}" aria-live="polite"><h2 class="${item.length>26?'long':item.length>16?'medium':''}">${escape(item)}</h2></section>
@@ -375,6 +403,11 @@ function finish() {
   db.games.unshift(round)
   session.ids.push(id)
   session.match=null
+  if(session.tournament && session.ids.length>=session.planned) {
+    if(!canBreakTie(session)) return finishSeries()
+    persist()
+    return board(session,true)
+  }
   if(!session.tournament)db.active=null
   persist()
   result(round,session.tournament?'live':'single')
@@ -403,7 +436,8 @@ function result(round,from) {
   const delta=Math.abs(scores[0]-scores[1])
   const name=i=>escape(names[i])
   const summary=side<0?t('Berabere!','It’s a tie!'):name(side)+t(' kazandı!',' wins!')
-  page('result',`${head(t('Tur sonucu','Round results'),roundBtn('share',t('Sonucu paylaş','Share results'),'Share'))}
+  page('result',`${head(t('Tur sonucu','Round results'),roundBtn('share',t('Sonucu paylaş','Share results'),'Share'),
+    from==='live'?roundLabel(db.active,db.active.ids.length):'')}
     <div class="results">
       <section class="victory">
         <p>${escape(title)}</p>${stage(true)}
@@ -446,23 +480,19 @@ function wins(series) {
   const list=rounds(series)
   return seats.map(i=>list.filter(r=>winner(r.scores)===i).length)
 }
+function canBreakTie(series) {
+  return !series.match && series.ids.length===series.planned && winner(wins(series))<0
+}
 function archiveSeries() {
   const a=db.active
-  if(a?.tournament && a.ids.length) db.series.unshift({ids:a.ids,names:a.names,id:Date.now()})
+  if(a?.tournament && a.ids.length) db.series.unshift({ids:a.ids,names:a.names,planned:a.planned,id:Date.now()})
   db.active=null
 }
 function end() {
   const a=db.active
   const text=a.match?t('Devam eden tur sayılmaz. Yalnızca tamamlanan turlar kaydedilir.','The current round won’t count. Only completed rounds are saved.'):
     t('Sonuçlar turnuva geçmişine kaydedilecek.','The results will be saved in your tournament history.')
-  dialog(t('Turnuva bitsin mi?','End tournament?'),`<p>${text}</p>`,t('Bitir','End tournament'),()=>{
-    if(a.ids.length && winner(wins(a))<0) {
-      return dialog(t('Seri berabere','Tied series'),
-        `<p>${t('Şampiyonu belirlemek için bir tur daha oynayabilirsiniz.','Play another round to decide the championship.')}</p>
-        ${btn('tie',t('Final turu oyna','Play tiebreaker'),'Cup')}`,t('Berabere bitir','End in a tie'),finishSeries)
-    }
-    finishSeries()
-  })
+  dialog(t('Turnuva bitsin mi?','End tournament?'),`<p>${text}</p>`,t('Bitir','End tournament'),finishSeries)
 }
 function finishSeries() {
   const hasResults=db.active.ids.length>0
@@ -481,15 +511,20 @@ function line(r,action) {
 function board(series,celebration=false) {
   parentSeries=series
   const live=series===db.active
+  const tied=live&&canBreakTie(series)
   const list=rounds(series), s=wins(series), side=winner(s)
-  const title=live?t('Puan durumu','Standings'):t('Turnuva sonucu','Tournament results')
-  page('board',`${head(title)}
+  const title=live&&!tied?t('Puan durumu','Standings'):t('Turnuva sonucu','Tournament results')
+  page('board',`${head(title,'',roundLabel(series,list.length))}
     <section class="victory">${stage(true)}
       <h2>${side<0?t('Seri berabere','Tied series'):live?escape(series.names[side])+t(' önde',' leads'):t('Şampiyon ','Champion · ')+escape(series.names[side])}</h2></section>
     <div class="pair">${sides(i=>`<section class="panel p${i}"><h2 class="accent">${escape(series.names[i])}</h2>
       <div><small>${t('Galibiyet','Wins')}</small><strong class="accent">${s[i]}</strong></div>
       <div><small>${t('En iyi puan','Best score')}</small><b>${Math.max(...list.map(r=>r.scores[i]))}/100</b></div></section>`)}</div>
-    ${live?`<div class="pair">${btn('next',t('Yeni tur','Next round'),'Play','primary')}${btn('end',t('Bitir','End series'),'Cup')}</div>`:''}
+    ${tied?`<div class="stack">
+      <p>${t('Bir ek tur oynayabilirsiniz. Bu tur da berabere biterse seri berabere kalır.','You can play one extra round. If it ends level, the series stays tied.')}</p>
+      ${btn('tie',t('Beraberliği bitir','Break the tie'),'Cup','primary')}
+      ${btn('end',t('Bu skorla kaydet','End in a tie'))}</div>`:
+      live?`<div class="pair">${btn('next',t('Yeni tur','Next round'),'Play','primary')}${btn('end',t('Bitir','End series'),'Cup')}</div>`:''}
     <section class="stack">${list.map(r=>line(r,'round-'+r.id)).join('')}</section>
     ${btn('home',t('Ana menü','Main menu'),'Back')}`)
   if(celebration) celebrate()
@@ -532,8 +567,10 @@ function dispatch(action) {
     case 'back': return back()
     case 'new': return setup(false)
     case 'tournament': return setup(true)
-    case 'next': return setup(true,true)
-    case 'tie': modal.close(); return setup(true,true)
+    case 'next': if(db.active.ids.length<db.active.planned) setup(true,true); return
+    case 'tie': if(canBreakTie(db.active)) setup(true,true); return
+    case 'roundMinus': return changeRounds(-1)
+    case 'roundPlus': return changeRounds(1)
     case 'resume': return resume()
     case 'rules': return rules()
     case 'settings': return settings()
@@ -591,6 +628,10 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('input',e=>{
   if(e.target.id==='capacity') needed()
+  if(e.target.id==='roundCount') {
+    e.target.value=e.target.value.replace(/[^0-9]/g,'')
+    changeRounds()
+  }
   if(e.target.id==='bidAmount') e.target.value=e.target.value.replace(/[^0-9]/g,'')
 })
 document.addEventListener('change',e=>{

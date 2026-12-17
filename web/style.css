@@ -124,6 +124,9 @@ footer .icon { color:var(--mist); width:25px; height:25px }
 .rules li,.feedback li { padding-left:4px; line-height:1.55 }
 .settings .between { margin-top:6px; border-top:1px solid var(--edge); padding-top:14px }
 .settings .between button { min-width:105px }
+.round-count { --accent:var(--gold); --button:#393041; border-bottom:1px solid var(--edge); padding-bottom:12px }
+.round-count label { color:var(--paper); font-size:1rem }
+.round-count em { color:var(--mist) }
 #status:not(.green) { color:var(--mist) }
 .picker { justify-content:space-between; text-align:left; color:var(--gold); box-shadow:none; background:#312b31; border-color:#8a7346; min-height:58px }
 #manual textarea { margin-bottom:8px }

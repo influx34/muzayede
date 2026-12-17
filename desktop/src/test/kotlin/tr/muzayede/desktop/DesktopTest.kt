@@ -117,4 +117,53 @@ class DesktopTest {
             }
         }
     }
+
+    @Test fun scheduledTieAndOnlyOneExtraRoundSurviveRestarts() = runBlocking {
+        suspend fun open(): ArenaController = ArenaController(store(), this, ::Copy).also {
+            it.waitUntil { ready -> ready.categories.isNotEmpty() }
+        }
+        suspend fun finishTie(c: ArenaController) {
+            c.edit(c.state.value.setup.copy(preset = null, title = "Rivers", manual = "Nile\nEuphrates"))
+            c.start()
+            val g = c.waitUntil { it.page == Page.PLAY }.session!!.match!!.game
+            c.bid(g, 1)
+            val b = c.waitUntil { it.session?.match?.game?.canSell == true }.session!!.match!!.game
+            c.sell(b)
+            repeat(2) { step ->
+                val m = c.waitUntil { it.session?.match?.pending == step }.session!!.match!!
+                c.arrived(m)
+            }
+            val end = c.waitUntil { it.page == Page.RESULT || it.page == Page.SERIES }
+            assertEquals(null, end.round!!.winner)
+        }
+        var c = open()
+        c.setup(true)
+        assertEquals(5, c.state.value.setup.roundLimit)
+        c.edit(c.state.value.setup.copy(roundLimit = 2, capacity = 1))
+        finishTie(c)
+        assertEquals(Page.RESULT, c.state.value.page)
+        c.setup(true, true)
+        assertEquals(2, c.state.value.setup.roundLimit)
+        finishTie(c)
+        assertEquals(Page.SERIES, c.state.value.page)
+        c = open()
+        assertTrue(c.state.value.board!!.canBreakTie)
+        c.setup(true, true)
+        assertEquals(Page.SERIES, c.state.value.page)
+        c.breakTie()
+        assertTrue(c.state.value.setup.tieBreak)
+        c.back()
+        c.breakTie()
+        finishTie(c)
+        val board = c.state.value.board!!
+        assertTrue(board.extraPlayed && !board.canBreakTie)
+        assertEquals(3, board.rounds.size)
+        assertNull(c.state.value.session)
+        c.breakTie()
+        assertEquals(Page.SERIES, c.state.value.page)
+        val disk = store()
+        disk.options()
+        assertNull(disk.restore())
+        assertEquals(board, disk.history().single { it.series != null }.series)
+    }
 }

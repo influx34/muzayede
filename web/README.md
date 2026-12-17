@@ -4,6 +4,8 @@ Open [Play](https://influx34.github.io/muzayede/) to play on one screen with two
 
 The web app uses the same Kotlin engine, trained model and catalogs as Android and desktop. The mobile interface runs as HTML, CSS and browser JavaScript. Custom games take a manual list. Nothing about bids, names, games or lineup preferences gets uploaded. The service worker caches a versioned set of local assets under the repository path. Close all open game windows and reopen while online to pick up a new release.
 
+Choose **New tournament** and set 2–99 rounds in the category panel. The default is five. Each win adds one point. A draw adds none. The final standings appear after the last round. If the scores are level, **Break the tie** starts one optional extra round. A second draw ends the tournament in a tie. The app saves progress locally and keeps completed rounds when you end a tournament early.
+
 ## Local preview
 
 From the project root, with JDK 17 and Node.js 22 or later:

@@ -94,4 +94,32 @@ class SeriesTest {
         assertEquals((1..5).map { "Kategori $it" }, restored.rounds.map { it.game.category })
         assertNull(restored.add(round(0, 1, 6)).champion)
     }
+
+    @Test fun oneExtraRoundOnlyAfterRegulationTie() {
+        val two = series.copy(roundLimit = 2)
+        val a = two.add(round(94, 70, 1))
+        assertTrue(!a.atLimit && !a.canBreakTie)
+        val tied = a.add(round(70, 75, 2))
+        assertTrue(tied.atLimit && tied.canBreakTie && !tied.extraPlayed)
+        val restored = Json.decodeFromString<Series>(Json.encodeToString(tied))
+        assertTrue(restored.canBreakTie)
+        val decisive = restored.add(round(90, 60, 3))
+        assertTrue(decisive.extraPlayed && !decisive.canBreakTie)
+        assertEquals(0, decisive.champion)
+        val even = restored.add(round(91, 91, 3))
+        assertTrue(even.extraPlayed && !even.canBreakTie)
+        assertNull(even.champion)
+        for (finished in listOf(decisive, even)) assertSame(finished, finished.add(round(90, 80, 4)))
+    }
+
+    @Test fun leadersCannotExtendAndScheduledDrawsCount() {
+        val done = series.copy(roundLimit = 2).add(round(64, 65, 1)).add(round(80, 80, 2))
+        assertTrue(done.atLimit && !done.canBreakTie)
+        assertSame(done, done.add(round(99, 77, 3)))
+        assertTrue(runCatching { done.copy(rounds = done.rounds + round(99, 77, 3)) }.isFailure)
+        val odd = series.copy(roundLimit = 3).add(round(80, 80, 1)).add(round(90, 80, 2)).add(round(70, 95, 3))
+        assertTrue(odd.canBreakTie)
+        assertTrue(runCatching { series.copy(roundLimit = 100) }.isFailure)
+        assertEquals(0, Json.decodeFromString<Series>(Json.encodeToString(series)).roundLimit)
+    }
 }

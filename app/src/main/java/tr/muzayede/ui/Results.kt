@@ -109,6 +109,14 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
                 TinyButton(Glyph.Share,ui(R.string.share),onClick=::share)
             }
             val podium: @Composable () -> Unit = {
+                if (series != null && series.roundLimit > 0) {
+                    val number = series.rounds.indexOfFirst { it.time == round.time } + 1
+                    if (number > 0) {
+                        Caption(if (number > series.roundLimit) ui(R.string.tie_round)
+                            else ui(R.string.round_progress, number, series.roundLimit), Lilac)
+                        Gap(4)
+                    }
+                }
                 Text(g.category, color=Mist,fontSize=16.sp,textAlign=TextAlign.Center)
                 MuzayedeArt(Modifier.height(if (wide) 92.dp else 134.dp).fillMaxWidth(),trophy=true)
                 Text(title,color=Gold,fontSize=30.sp,lineHeight=34.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
@@ -154,9 +162,11 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
                     s.archived -> Action(ui(R.string.back_history),onClick=vm::back)
                     series != null -> {
                         Action(ui(R.string.board_score, series.wins.joinToString(" – ")),icon=Glyph.Cup,onClick=vm::board)
-                        Gap(10)
-                        Action(if(s.session?.tieBreak == true) ui(R.string.tie_round) else ui(R.string.next_round),color=Paper,dark=true) {
-                            vm.setup(true,true)
+                        if (!series.atLimit && s.session != null) {
+                            Gap(10)
+                            Action(ui(R.string.next_round),color=Paper,dark=true) {
+                                vm.setup(true,true)
+                            }
                         }
                     }
                     canPlay -> {
@@ -189,12 +199,13 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
 fun Tournament(s: MuzayedeState, series: Series, vm: ArenaController) {
     val ui = LocalCopy.current
     val active = s.session?.series != null && !s.archived
+    val summary = !active || series.atLimit
     val champion = series.champion
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Screen {
-            Header(if(active) ui(R.string.standings) else ui(R.string.series_result),vm::back)
-            if(!active) {
+            Header(if(summary) ui(R.string.series_result) else ui(R.string.standings),vm::back)
+            if(summary) {
                 MuzayedeArt(Modifier.height(119.dp).fillMaxWidth(),trophy=true)
                 Text(when {
                     series.rounds.isEmpty() -> ui(R.string.no_round)
@@ -204,7 +215,13 @@ fun Tournament(s: MuzayedeState, series: Series, vm: ArenaController) {
                 Gap(14)
             }
             BoxCard {
-                Caption(ui(R.string.wins),modifier=Modifier.align(Alignment.CenterHorizontally))
+                val progress = when {
+                    series.extraPlayed -> ui(R.string.tie_round)
+                    series.roundLimit > 0 -> ui(R.string.round_progress, series.rounds.size, series.roundLimit)
+                    else -> null
+                }
+                Caption(listOfNotNull(ui(R.string.wins), progress).joinToString("   •   "),
+                    modifier=Modifier.align(Alignment.CenterHorizontally))
                 Gap(9)
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     repeat(2) { i ->
@@ -219,18 +236,28 @@ fun Tournament(s: MuzayedeState, series: Series, vm: ArenaController) {
             }
             Gap(16)
             if(active) {
-                Action(if(s.session?.tieBreak==true) ui(R.string.start_tie) else ui(R.string.next_round),icon=Glyph.Play) { vm.setup(true,true) }
-                Gap(7)
+                when {
+                    series.canBreakTie -> {
+                        Hint(ui(R.string.tiebreak_hint))
+                        Gap(12)
+                        Action(ui(R.string.play_tie), icon=Glyph.Cup, onClick=vm::breakTie)
+                        Gap(7)
+                    }
+                    !series.atLimit -> {
+                        Action(ui(R.string.next_round),icon=Glyph.Play) { vm.setup(true,true) }
+                        Gap(7)
+                    }
+                }
                 Action(ui(R.string.end_series),color=Lilac,dark=true, icon=Glyph.Cup) { confirm=true }
-            } else if(!s.archived && champion==null && series.rounds.isNotEmpty()) {
-                Action(ui(R.string.play_tie),icon=Glyph.Cup) { vm.tieBreak() }
             }
             Label(ui(R.string.played_rounds, series.rounds.size))
             series.rounds.forEachIndexed { index, round ->
                 BoxCard(Modifier.clickable { vm.detail(round) }) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text((index+1).toString()+".  "+round.game.category,color=Paper,fontWeight=FontWeight.Bold)
+                            val prefix = if (series.extraPlayed && index == series.rounds.lastIndex)
+                                ui(R.string.tie_round) + "  •  " else (index+1).toString()+".  "
+                            Text(prefix+round.game.category,color=Paper,fontWeight=FontWeight.Bold)
                             Gap(4)
                             Hint(round.winner?.let { ui(R.string.won_round, series.names[it]) } ?: ui(R.string.tie))
                         }
