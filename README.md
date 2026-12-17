@@ -2,12 +2,12 @@
 
 **Tek telefon, iki oyuncu, gizli bir havuz.** Menemen için son puanını harcar mısın? Bütçen biterse rakibin sıradaki kokoreci sana ücretsiz verebilir.
 
-[**Android APK’sını indir**](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-debug.apk) · [Sürüm bilgileri](https://github.com/influx34/muzayede/releases) · [İsteğe bağlı moderatör](moderator/README.md)
+[**Android APK’sını indir**](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk) · [Sürüm bilgileri](https://github.com/influx34/muzayede/releases) · [İsteğe bağlı moderatör](moderator/README.md)
 
 <p align="center">
 <img src="docs/menu.png" width="31%" alt="Müzayede ana menüsü">
-<img src="docs/oyun.png" width="31%" alt="Teklif sırası ve iki oyuncunun kadroları">
-<img src="docs/final.png" width="31%" alt="Kupa ve jüri puanları">
+<img src="docs/teklif.png" width="31%" alt="Teklif sırası ve iki oyuncunun kadroları">
+<img src="docs/juri.png" width="31%" alt="Kupa ve jüri puanları">
 </p>
 
 ## Telefona kurulum
