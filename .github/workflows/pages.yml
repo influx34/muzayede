@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/pages.yml'
       - 'app/src/main/assets/**'
-      - 'app/src/main/res/raw/gavel.wav'
+      - 'app/src/main/res/raw/*.wav'
       - 'shared/**'
       - 'web/**'
       - 'scripts/web*.mjs'

@@ -19,7 +19,7 @@ dependencies {
 processResources {
     from('../app/src/main/assets') { into 'assets' }
     from('../app/src/main/res') {
-        include 'raw/gavel.wav','values/strings.xml','values-tr/strings.xml'
+        include 'raw/gavel.wav','raw/music.wav','raw/victory.wav','values/strings.xml','values-tr/strings.xml'
     }
     from('../docs/muzayede.svg')
 }

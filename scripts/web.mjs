@@ -22,7 +22,9 @@ writeFileSync(output + 'engine.js',js)
 for(const file of ['categories.json','categories_en.json','judge.bin']) {
   copyFileSync(root + 'app/src/main/assets/' + file,output + file)
 }
-copyFileSync(root + 'app/src/main/res/raw/gavel.wav',output + 'gavel.wav')
+for (const file of ['gavel.wav','victory.wav','music.wav']) {
+  copyFileSync(root + 'app/src/main/res/raw/' + file,output + file)
+}
 const hash = createHash('sha256')
 for (const file of readdirSync(output).sort()) hash.update(readFileSync(output + file))
 const version = hash.digest('hex').slice(0,16)

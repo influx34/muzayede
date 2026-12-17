@@ -40,6 +40,18 @@ class DesktopTest {
         assertEquals(options, store().options())
     }
 
+    @Test fun audioPreferencesSurviveRestartAndMutePreservesTheMix() = runBlocking {
+        val old = kotlinx.serialization.json.Json.decodeFromString<Options>("""{"audio":false}""")
+        assertFalse(old.audible)
+        val musicOnly = Options(audio = false, music = true)
+        val db = store()
+        db.options()
+        db.preferences(musicOnly.toggleMute())
+        val prefs = store().options()
+        assertFalse(prefs.audible)
+        assertEquals(musicOnly, prefs.toggleMute())
+    }
+
     @Test fun secondWindowCannotClobberANewerSave() = runBlocking {
         val writer = store()
         val other = store()
@@ -74,9 +86,15 @@ class DesktopTest {
             second.waitUntil { it.session?.match != match }
         }
         val round = second.waitUntil { it.page == Page.RESULT }.round!!
+        val expected = if (round.winner != null) 1L else 0L
+        assertEquals(expected, second.state.value.victoryEvent)
+        assertEquals(round.game.sales.count { it.price > 0 }.toLong(), second.state.value.soundEvent)
         assertTrue(round.verdict.onDevice)
         second.endSeries()
         second.waitUntil { it.session == null }
+        assertEquals(expected * 2, second.state.value.victoryEvent)
+        second.detail(round)
+        assertEquals(expected * 2, second.state.value.victoryEvent)
         val saved = store()
         saved.options()
         assertNull(saved.restore())
@@ -135,6 +153,7 @@ class DesktopTest {
             }
             val end = c.waitUntil { it.page == Page.RESULT || it.page == Page.SERIES }
             assertEquals(null, end.round!!.winner)
+            assertEquals(0L, end.victoryEvent)
         }
         var c = open()
         c.setup(true)

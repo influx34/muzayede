@@ -43,7 +43,8 @@ data class MuzayedeState(
     val board: Series? = null,
     val archived: Boolean = false,
     val fromBoard: Boolean = false,
-    val soundEvent: Long = 0
+    val soundEvent: Long = 0,
+    val victoryEvent: Long = 0
 )
 
 class ArenaController(
@@ -97,6 +98,12 @@ class ArenaController(
             else io { store.categories(options.language) }
         store.preferences(options)
         _state.update { it.copy(options = options, categories = catalog, page = Page.HOME, setup = Setup()) }
+    }
+
+    fun updateSound(options: Options) = runAction {
+        val next = s.options.copy(audio = options.audio, music = options.music, muted = options.muted)
+        store.preferences(next)
+        _state.update { it.copy(options = next) }
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
@@ -203,7 +210,7 @@ class ArenaController(
             automatic = (game.index - rendered.index - 1).coerceAtLeast(0)))
         io { store.save(updated) }
         _state.update { it.copy(session = updated,
-            soundEvent = it.soundEvent + if (awarded) 1 else 0) }
+            soundEvent = it.soundEvent + if (awarded && game.sales[rendered.index].price > 0) 1 else 0) }
     }
 
     fun arrived(rendered: Match) = runAction {
@@ -227,10 +234,12 @@ class ArenaController(
         val series = active.series?.add(round)
         val showSummary = series != null && (series.atLimit || active.tieBreak)
         val ended = showSummary && series?.canBreakTie != true
+        val winner = if (showSummary) series?.champion else round.winner
         val next = if (series == null || ended) null else active.copy(match = null, series = series)
         io { store.save(next, round, series.takeIf { ended }) }
         _state.update { it.copy(session = next, page = if (showSummary) Page.SERIES else Page.RESULT,
-            round = round, board = series, fromBoard = false, archived = false) }
+            round = round, board = series, fromBoard = false, archived = false,
+            victoryEvent = it.victoryEvent + if (winner != null) 1 else 0) }
     }
 
     fun board() {
@@ -240,7 +249,8 @@ class ArenaController(
     fun endSeries() = runAction {
         val series = s.session?.series ?: return@runAction
         io { store.save(null, ended = series.takeIf { it.rounds.isNotEmpty() }) }
-        _state.update { it.copy(page = Page.SERIES, session = null, board = series, archived = false) }
+        _state.update { it.copy(page = Page.SERIES, session = null, board = series, archived = false,
+            victoryEvent = it.victoryEvent + if (series.champion != null) 1 else 0) }
     }
 
     fun breakTie() {

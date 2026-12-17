@@ -4,7 +4,6 @@
     <string name="ok_button">"Tamam"</string>
     <string name="back">"Geri"</string>
     <string name="cancel_button">"Vazgeç"</string>
-    <string name="two_players">"2 oyuncu"</string>
     <string name="sound_off">"Sesi kapat"</string>
     <string name="sound_on">"Sesi aç"</string>
     <string name="tagline">"Teklifini ver, kadronu kur!"</string>
@@ -92,7 +91,8 @@
     <string name="replace_match">"Yeni oyun başlasın mı?"</string>
     <string name="replace_explanation">"Devam eden oyun kapanacak. Tamamlanan turlar geçmişte kalacak."</string>
     <string name="replace_confirm">"Yeni oyuna geç"</string>
-    <string name="gavel_sound">"Tokmak sesi"</string>
+    <string name="music">"Müzik"</string>
+    <string name="sound_effects">"Ses efektleri"</string>
     <string name="moderator">"Özel kategori üreticisi"</string>
     <string name="offline_mode">"Cihazdaki jüri"</string>
     <string name="offline_summary">"Hazır kategorileri 20.000 turnuvayla eğitilen model puanlar. Kendi listelerini yerel kurallar değerlendirir. İkisi de internetsiz çalışır."</string>

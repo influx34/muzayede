@@ -286,18 +286,10 @@ fun Home(s: MuzayedeState, vm: ArenaController) {
 @Composable
 private fun HomeStatus(s: MuzayedeState, vm: ArenaController) {
     val ui = LocalCopy.current
-    Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(9.dp).background(Blue, CircleShape))
-            Spacer(Modifier.width(4.dp))
-            Box(Modifier.size(9.dp).background(Pink, CircleShape))
-            Spacer(Modifier.width(8.dp))
-            Caption(ui(R.string.two_players))
-        }
-        TinyButton(if (s.options.audio) Glyph.Sound else Glyph.Mute,
-            if (s.options.audio) ui(R.string.sound_off) else ui(R.string.sound_on)) {
-            vm.saveOptions(s.options.copy(audio = !s.options.audio))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TinyButton(if (s.options.audible) Glyph.Sound else Glyph.Mute,
+            if (s.options.audible) ui(R.string.sound_off) else ui(R.string.sound_on)) {
+            vm.updateSound(s.options.toggleMute())
         }
     }
 }

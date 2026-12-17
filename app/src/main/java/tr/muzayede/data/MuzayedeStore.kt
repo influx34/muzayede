@@ -19,6 +19,8 @@ import tr.muzayede.judge.LineupModel
 
 private val Context.preferences by preferencesDataStore("tercihler")
 private val audioKey = booleanPreferencesKey("ses")
+private val musicKey = booleanPreferencesKey("music")
+private val muteKey = booleanPreferencesKey("muted")
 private val urlKey = stringPreferencesKey("moderator")
 private val languageKey = stringPreferencesKey("language")
 
@@ -42,12 +44,15 @@ class MuzayedeStore(private val context: Context, name: String = "muzayede.db") 
     override suspend fun options(): Options {
         val p = context.preferences.data.first()
         return Options(p[audioKey] ?: true, p[urlKey] ?: "",
-            p[languageKey]?.takeIf { it == "en" || it == "tr" } ?: initialLanguage())
+            p[languageKey]?.takeIf { it == "en" || it == "tr" } ?: initialLanguage(),
+            music = p[musicKey] ?: p[audioKey] ?: true, muted = p[muteKey] ?: false)
     }
 
     override suspend fun preferences(options: Options) {
         context.preferences.edit {
             it[audioKey] = options.audio
+            it[musicKey] = options.music
+            it[muteKey] = options.muted
             it[urlKey] = options.endpoint
             it[languageKey] = options.language
         }

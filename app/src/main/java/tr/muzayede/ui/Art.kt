@@ -37,6 +37,7 @@ enum class Glyph(val data: String) {
     Cross("M5 5 L19 19 M19 5 L5 19"),
     Dice("M5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M8 8h.2 M16 8h.2 M12 12h.2 M8 16h.2 M16 16h.2"),
     Check("M4 12 L10 18 L20 6"),
+    Music("M9 17 V5 L20 3 V15 M9 17 A3.5 3 0 1 1 2 17 A3.5 3 0 1 1 9 17 M20 15 A3.5 3 0 1 1 13 15 A3.5 3 0 1 1 20 15 M9 9 L20 7"),
     Sound("M3 9 H7 L13 4 V20 L7 15 H3 Z M16 9 Q19 12 16 15 M19 5 Q25 12 19 19"),
     Mute("M3 9 H7 L13 4 V20 L7 15 H3 Z M17 10 L22 15 M22 10 L17 15"),
     Edit("M4 16 L16 4 Q18 2 20 4 Q22 6 20 8 L8 20 3 21 Z M14 6 L18 10"),

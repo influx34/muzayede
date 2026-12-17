@@ -6,6 +6,8 @@ The web app uses the same Kotlin engine, trained model and catalogs as Android a
 
 Choose **New tournament** and set 2–99 rounds in the category panel. The default is five. Each win adds one point. A draw adds none. The final standings appear after the last round. If the scores are level, **Break the tie** starts one optional extra round. A second draw ends the tournament in a tie. The app saves progress locally and keeps completed rounds when you end a tournament early.
 
+Music begins on the first interaction and pauses in the background. **Settings** has separate controls for music and effects. The volume button on the main menu mutes both and restores the previous mix. The offline cache includes all three audio tracks.
+
 ## Local preview
 
 From the project root, with JDK 17 and Node.js 22 or later:

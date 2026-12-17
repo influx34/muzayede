@@ -9,13 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import java.awt.Dimension
-import java.util.concurrent.Executors
-import javax.sound.sampled.AudioSystem
-import javax.sound.sampled.Clip
 import kotlinx.coroutines.delay
 import tr.muzayede.data.DesktopStore
 import tr.muzayede.ui.*
@@ -76,9 +74,18 @@ fun main() = application {
         }
     ) {
         LaunchedEffect(window) { window.minimumSize = Dimension(420, 520) }
-        val gavel = remember { Gavel() }
-        DisposableEffect(gavel) { onDispose { gavel.close() } }
-        LaunchedEffect(s.soundEvent) { if (s.soundEvent > 0 && s.options.audio) gavel.play() }
+        val sound = remember { DesktopAudio(s.soundEvent, s.victoryEvent) }
+        DisposableEffect(sound) { onDispose { sound.close() } }
+        val foreground = LocalWindowInfo.current.isWindowFocused && !windowState.isMinimized
+        val enabled = foreground && s.categories.isNotEmpty() && !s.options.muted
+        SideEffect {
+            sound.update(
+                music = enabled && s.options.music,
+                effects = enabled && s.options.audio,
+                saleEvent = s.soundEvent,
+                victoryEvent = s.victoryEvent
+            )
+        }
 
         var notice by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(notice) {
@@ -103,36 +110,5 @@ fun main() = application {
                 }
             }
         }
-    }
-}
-
-/** No audio driver or disconnected output must never block the UI. */
-private class Gavel {
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "Gavel").apply { isDaemon = true } }
-    private var clip: Clip? = null
-
-    init {
-        worker.execute {
-            clip = runCatching {
-                AudioSystem.getAudioInputStream(javaClass.getResource("/raw/gavel.wav")).use { source ->
-                    AudioSystem.getClip().apply { open(source) }
-                }
-            }.getOrNull()
-        }
-    }
-
-    fun play() = worker.execute {
-        runCatching {
-            clip?.apply {
-                stop()
-                framePosition = 0
-                start()
-            }
-        }
-    }
-
-    fun close() {
-        worker.execute { clip?.close() }
-        worker.shutdown()
     }
 }

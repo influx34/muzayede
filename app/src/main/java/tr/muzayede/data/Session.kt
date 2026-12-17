@@ -12,8 +12,18 @@ fun initialLanguage() = if (Locale.getDefault().language == "tr") "tr" else "en"
 data class Options(
     val audio: Boolean = true,
     val endpoint: String = "",
-    val language: String = initialLanguage()
-)
+    val language: String = initialLanguage(),
+    val music: Boolean = audio,
+    val muted: Boolean = false
+) {
+    val audible: Boolean get() = !muted && (music || audio)
+
+    fun toggleMute(): Options = when {
+        audible -> copy(muted = true)
+        music || audio -> copy(muted = false)
+        else -> copy(audio = true, music = true, muted = false)
+    }
+}
 
 @Serializable
 data class Match(

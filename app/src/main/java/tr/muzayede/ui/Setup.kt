@@ -5,6 +5,7 @@ import tr.muzayede.R
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -264,7 +265,8 @@ fun Settings(s: MuzayedeState, vm: ArenaController) {
 @Composable
 private fun SettingsForm(options: Options, vm: ArenaController, language: String, choose: (String) -> Unit) {
     val ui = LocalCopy.current
-    var audio by rememberSaveable { mutableStateOf(options.audio) }
+    val audio = options.audio && !options.muted
+    val music = options.music && !options.muted
     var endpoint by rememberSaveable { mutableStateOf(options.endpoint) }
     val validAddress = Moderator.validEndpoint(endpoint.trim())
     Screen {
@@ -282,11 +284,12 @@ private fun SettingsForm(options: Options, vm: ArenaController, language: String
         Hint(ui(R.string.language_note), Modifier.fillMaxWidth())
         Gap(16)
         BoxCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Mark(if(audio) Glyph.Sound else Glyph.Mute,Gold)
-                Spacer(Modifier.width(12.dp))
-                Text(ui(R.string.gavel_sound),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
-                Switch(audio,{ audio=it })
+            AudioSwitch(ui(R.string.music), Glyph.Music, music) {
+                vm.updateSound(options.copy(music = it, audio = audio, muted = false))
+            }
+            HorizontalDivider(color = Edge)
+            AudioSwitch(ui(R.string.sound_effects), Glyph.Sound, audio) {
+                vm.updateSound(options.copy(audio = it, music = music, muted = false))
             }
         }
         Label(ui(R.string.offline_mode))
@@ -303,10 +306,21 @@ private fun SettingsForm(options: Options, vm: ArenaController, language: String
         }
         Gap(20)
         Action(ui(R.string.save),icon=Glyph.Check,enabled=validAddress) {
-            vm.saveOptions(Options(audio,endpoint.trim(),language))
+            vm.saveOptions(options.copy(endpoint = endpoint.trim(), language = language))
         }
         Gap(24)
         Caption("Müzayede   ·   " + tr.muzayede.BuildConfig.VERSION_NAME)
+    }
+}
+
+@Composable
+private fun AudioSwitch(label: String, icon: Glyph, enabled: Boolean, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(enabled, role = androidx.compose.ui.semantics.Role.Switch,
+        onValueChange = change).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Mark(icon, if (enabled) Gold else Mist)
+        Spacer(Modifier.width(12.dp))
+        Text(label, Modifier.weight(1f), color = Paper, fontWeight = FontWeight.Bold)
+        Switch(enabled, onCheckedChange = null)
     }
 }
 

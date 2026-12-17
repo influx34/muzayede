@@ -19,6 +19,8 @@ const db = {lang:navigator.language.startsWith('tr') ? 'tr' : 'en',sound:true,
   active:null, games:[], series:[], recent:{}}
 let writable = true
 try { Object.assign(db,JSON.parse(localStorage.getItem(key) || '{}')) } catch { writable=false }
+// The old sound switch controlled effects only. Respect a saved mute on upgrade.
+if (typeof db.music!=='boolean') db.music=db.sound
 // Older saves had open-ended tournaments. Preserve all rounds and the current match.
 if (db.active?.tournament && !db.active.planned) db.active.planned=Math.max(5,db.active.ids.length+1)
 const t = (tr,en) => db.lang === 'tr' ? tr : en
@@ -26,7 +28,7 @@ const unit = n => t(n+' puan',n+' '+(n===1?'pt':'pts'))
 const locale = () => t('tr-TR','en-US')
 const catalogs = {}
 let view = 'home', epoch=0, lastMessage, dialogAccept, draft, amount, archive, selected, parentSeries
-let audio, audioBytes, sample, offline=false, lastBid=-Infinity
+let offline=false, lastBid=-Infinity
 function toast(msg) {
   clearTimeout(lastMessage)
   $('#toast').textContent = msg
@@ -37,23 +39,80 @@ function persist() {
   try { localStorage.setItem(key,JSON.stringify(db)); writable=true }
   catch { writable=false; toast(t('Bu cihazda kayıt yapılamıyor.','Cannot save on this device.')) }
 }
-// iOS requires audio activation during a physical input event.
-function enableSound() {
-  if (!db.sound || !audioBytes) return
-  try {
-    if (!audio) {
-      audio=new AudioContext()
-      audio.decodeAudioData(audioBytes.slice(0),buffer=>{sample=buffer})
-    }
-    if (audio.state==='suspended') audio.resume().catch(()=>{})
-  } catch { /* Muted devices and browsers without Web Audio can still play. */ }
+// Unlock Web Audio inside an input event, including on iOS. Decoding can
+// finish later. Only the loop may start asynchronously, never a stale effect.
+let audio
+const samples=new Map(), playing=new Map()
+function silence(name) {
+  const source=playing.get(name)
+  if (!source) return
+  playing.delete(name)
+  try { source.stop() } catch { /* Already stopped. */ }
 }
-function strike() {
-  if (!sample || !db.sound) return
-  const source=audio.createBufferSource()
-  source.buffer=sample
-  source.connect(audio.destination)
-  source.start()
+function playSound(name) {
+  const loop=name==='music'
+  if (document.hidden || audio?.state!=='running' || !(loop?db.music:db.sound)) return
+  if (!samples.has(name) || playing.has(name)) return
+  try {
+    const source=audio.createBufferSource()
+    source.buffer=samples.get(name)
+    source.loop=loop
+    source.connect(audio.destination)
+    source.onended=()=>{
+      if (playing.get(name)===source) playing.delete(name)
+      source.disconnect()
+    }
+    source.start()
+    playing.set(name,source)
+  } catch { /* Audio output is optional. */ }
+}
+async function loadSound(name) {
+  try {
+    const bytes=await (await get('./'+name+'.wav')).arrayBuffer()
+    samples.set(name,await audio.decodeAudioData(bytes))
+    if (name==='music') playSound(name)
+  } catch { /* Missing or unsupported files must not block a round. */ }
+}
+function syncAudio(gesture=false) {
+  if (!db.sound) { silence('gavel'); silence('victory') }
+  if (!db.music) silence('music')
+  if (document.hidden || !(db.sound || db.music)) return
+  try {
+    if (!audio && gesture) {
+      const Context=window.AudioContext||window.webkitAudioContext
+      if (!Context) return
+      audio=new Context()
+      audio.onstatechange=()=>playSound('music')
+      for(const name of ['gavel','victory','music']) loadSound(name)
+    }
+    if (!audio) return
+    if (audio.state==='running') playSound('music')
+    else audio.resume().then(()=>playSound('music')).catch(()=>{})
+  } catch { /* The next gesture can retry activation after interruption. */ }
+}
+function pauseAudio() {
+  silence('gavel')
+  silence('victory')
+  // Suspending keeps the music loop at its current position.
+  if (audio) audio.suspend().catch(()=>silence('music'))
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseAudio():syncAudio())
+window.addEventListener('pagehide',pauseAudio)
+window.addEventListener('pageshow',()=>syncAudio())
+function toggleAudio(which) {
+  const previous={sound:db.sound,music:db.music}
+  if (which==='music') db.music=!db.music
+  else if (which==='effects') db.sound=!db.sound
+  else if (db.music||db.sound) db.music=db.sound=false
+  else {
+    db.music=db.beforeMute?.music??true
+    db.sound=db.beforeMute?.sound??true
+  }
+  if (!db.music && !db.sound) db.beforeMute=previous
+  persist()
+  syncAudio(true)
+  if(view==='settings') settings()
+  else home(false)
 }
 const btn = (action,label,mark='',cls='',attrs='') =>
   `<button type="button" class="${cls}" data-act="${action}" ${attrs}>${mark?icon(mark):''}${label}</button>`
@@ -81,11 +140,11 @@ function dialog(title,content,action,go) {
 }
 function home(animate=true) {
   const a=db.active
+  const audible=db.music||db.sound
   const paused=a && (a.match?.game.category || a.names.map(escape).join(' · '))
   page('home',`<header>
-    <small><i class="dot p0"></i><i class="dot p1"></i>${t('2 oyuncu','2 players')}</small>
     ${!standalone?roundBtn('install',t('Ana ekrana ekle','Add to Home Screen'),'Install'):''}
-    ${roundBtn('sound',db.sound?t('Sesi kapat','Mute'):t('Sesi aç','Unmute'),db.sound?'Sound':'Mute')}
+    ${roundBtn('sound',audible?t('Sesi kapat','Mute'):t('Sesi aç','Unmute'),audible?'Sound':'Mute')}
   </header>
   <section class="hero">${stage()}<h1>MÜZAYEDE</h1>
     <p>${t('Teklifini ver. Kadronu kur.','Place a bid. Build your lineup.')}</p>
@@ -110,11 +169,14 @@ function install() {
       'Stay online the first time you launch from the Home Screen. Check offline readiness in Settings. The browser and Home Screen app may keep separate saves.')}</p>`)
 }
 function settings() {
+  const switchRow=(action,label,on)=>`<div class="between"><b>${label}</b>
+    ${btn(action,on?t('Açık','On'):t('Kapalı','Off'),on?'Sound':'Mute',on?'active':'',
+    `aria-label="${label}" aria-pressed="${on}"`)}</div>`
   page('settings',`${head(t('Ayarlar','Settings'))}
     <section class="panel"><h2>${t('Oyun dili','Game language')}</h2>
       <div class="pair">${['Türkçe','English'].map((lang,i)=>btn('lang'+i,lang,'',db.lang===['tr','en'][i]?'active':'')).join('')}</div>
-      <div class="between"><b>${t('Tokmak sesi','Gavel sound')}</b>
-        ${btn('sound',db.sound?t('Açık','On'):t('Kapalı','Off'),db.sound?'Sound':'Mute',db.sound?'active':'')}</div>
+      ${switchRow('music',t('Müzik','Music'),db.music)}
+      ${switchRow('effects',t('Ses efektleri','Sound effects'),db.sound)}
     </section>
     <section class="panel"><h2>${t('Çevrimdışı oyun','Offline play')}</h2>
     <b id="status"></b>
@@ -358,7 +420,6 @@ async function transfer(token,sale,auto) {
   if(auto) await wait(1150)
   else await wait(180)
   if(epoch!==token) return
-  strike()
   const from=$('.lot h2'), anchor=$('#team'+sale.player+' .roster')
   const box=from.getBoundingClientRect(), dest=anchor.getBoundingClientRect()
   const dx=dest.x+dest.width/2-box.x-box.width/2, dy=dest.y+dest.height/2-box.y-box.height/2
@@ -388,6 +449,7 @@ function act(action,player) {
   const next=engine(action,{game,revision:game.revision,amount,player})
   if(next.revision===game.revision) return
   if(action==='bid') lastBid=performance.now()
+  if(next.sales[m.seen]?.price>0) playSound('gavel')
   m.game=next
   m.automatic=Math.max(0,next.sales.length-m.seen-1)
   persist()
@@ -410,6 +472,7 @@ function finish() {
   }
   if(!session.tournament)db.active=null
   persist()
+  if(winner(scores)>=0) playSound('victory')
   result(round,session.tournament?'live':'single')
 }
 function celebrate() {
@@ -460,7 +523,7 @@ function result(round,from) {
     <div class="stack">${from==='live'?btn('next',t('Yeni tur','Next round'),'Play','primary')+btn('standings',t('Puan durumu','Standings'),'Cup'):
       from==='single'?btn('new',t('Yeni oyun','New game'),'Play','primary')+btn('back',t('Ana menü','Main menu'),'Back'):
       btn('back',from==='history'?t('Geçmişe dön','Back to history'):t('Puan durumu','Standings'),'Back')}</div>`)
-  if (from==='live'||from==='single') celebrate()
+  if (side>=0 && (from==='live'||from==='single')) celebrate()
 }
 async function shareResult() {
   const {names,scores,title,rosters}=selected
@@ -498,6 +561,7 @@ function finishSeries() {
   const hasResults=db.active.ids.length>0
   archiveSeries()
   persist()
+  if(hasResults && winner(wins(db.series[0]))>=0) playSound('victory')
   if(hasResults) board(db.series[0],true)
   else home()
 }
@@ -527,7 +591,7 @@ function board(series,celebration=false) {
       live?`<div class="pair">${btn('next',t('Yeni tur','Next round'),'Play','primary')}${btn('end',t('Bitir','End series'),'Cup')}</div>`:''}
     <section class="stack">${list.map(r=>line(r,'round-'+r.id)).join('')}</section>
     ${btn('home',t('Ana menü','Main menu'),'Back')}`)
-  if(celebration) celebrate()
+  if(celebration && side>=0) celebrate()
 }
 function historyScreen(series=false) {
   const list=series?db.series:db.games
@@ -575,11 +639,7 @@ function dispatch(action) {
     case 'rules': return rules()
     case 'settings': return settings()
     case 'install': return install()
-    case 'sound':
-      db.sound=!db.sound
-      persist()
-      if(db.sound) { enableSound(); strike() }
-      return view==='settings'? settings():home(false)
+    case 'sound': case 'music': case 'effects': return toggleAudio(action)
     case 'lang0': case 'lang1':
       db.lang=action==='lang0'?'tr':'en'
       persist()
@@ -622,8 +682,8 @@ function safely(fn) {
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('button[data-act]')
+  if (!['music','sound','effects'].includes(button?.dataset.act)) syncAudio(true)
   if (!button||button.disabled||!button.isConnected) return
-  enableSound()
   safely(()=>dispatch(button.dataset.act))
 })
 document.addEventListener('input',e=>{
@@ -639,6 +699,7 @@ document.addEventListener('change',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(modal.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+  if(e.target.tagName!=='BUTTON') syncAudio(true)
   if(e.key==='Escape') return safely(back)
   if(view!=='play'||!$('#bidAmount')) return
   if(e.key==='ArrowUp'||e.key==='ArrowDown') {
@@ -664,7 +725,6 @@ async function boot() {
       status()
     }).catch(()=>{})
   }
-  get('./gavel.wav').then(r=>r.arrayBuffer()).then(bytes=>{audioBytes=bytes}).catch(()=>{})
   const [tr,en,buffer]=await Promise.all([
     get('./categories.json').then(r=>r.json()),
     get('./categories_en.json').then(r=>r.json()),

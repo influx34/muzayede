@@ -64,6 +64,24 @@ class MuzayedeDeviceTest {
         compose.waitUntil(15000) { compose.onAllNodesWithText("Müzayede…").fetchSemanticsNodes().isEmpty() }
     }
 
+    @Test fun musicAndEffectsAreIndependentAndRemembered() {
+        waitHome()
+        compose.onNodeWithText("2 OYUNCU").assertDoesNotExist()
+        tap("Ayarlar")
+        button("Müzik").assertIsOn().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Müzik") and isOff()).fetchSemanticsNodes().size == 1 }
+        button("Ses efektleri").assertIsOn()
+        tap("Kaydet")
+        waitHome()
+        compose.activityRule.scenario.recreate()
+        waitHome()
+        tap("Ayarlar")
+        button("Müzik").assertIsOff()
+        button("Ses efektleri").assertIsOn()
+        tap("Kaydet")
+        waitHome()
+    }
+
     @Test fun changingLanguageSwitchesCatalogAndOfflineResults() {
         waitHome()
         tap("Ayarlar")

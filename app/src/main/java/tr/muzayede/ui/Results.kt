@@ -191,7 +191,7 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
                 actions()
             }
         }
-        if(canPlay || (!s.archived && s.session == null)) Confetti(Modifier.fillMaxSize())
+        if (canPlay && winner != null) Confetti(Modifier.fillMaxSize())
     }
 }
 

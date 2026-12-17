@@ -40,7 +40,9 @@ On iPhone, open the game in Safari, select **Share → Add to Home Screen** and 
 5. **Fill both lineups.** As soon as one lineup is full, all remaining items automatically go to the other player for free, one at a time. This takes priority over the budget rule.
 6. **Compare scores.** Each lineup earns up to 100 points across four category-specific criteria. Share the scorecard or start another round.
 
-In **New tournament**, each round win adds one point to the series. Draws award no points. End the series at any time to count completed rounds, or play a tiebreaker if the score is level.
+In **New tournament**, choose 2–99 rounds (default 5). Each win adds one point to the series. Draws award no points. You can stop early and count completed rounds. If the series is tied after the scheduled rounds, play one optional tiebreaker or finish tied. If the extra round ends in a draw, the series ends in a tie.
+
+**Settings** has separate switches for music and sound effects. The speaker on the home screen mutes and restores your mix. Each paid sale gets one gavel strike, and a short fanfare announces the winner. In a browser, music starts after the first interaction. To regenerate the original audio files, run `node scripts/audio.mjs`.
 
 ## Catalogs and judging
 

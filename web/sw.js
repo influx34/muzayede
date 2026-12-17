@@ -4,7 +4,8 @@ const prefix = 'muzayede-' + self.registration.scope + '-'
 const cacheName = prefix + '1.3.0'
 const assets = [
   './', './index.html', './manifest.webmanifest', './style.css',
-  './engine.js', './art.js', './app.js', './gavel.wav', './judge.bin',
+  './engine.js', './art.js', './app.js', './judge.bin',
+  './gavel.wav', './victory.wav', './music.wav',
   './categories.json', './categories_en.json',
   './icon-180.png', './icon-192.png', './icon-512.png'
 ]

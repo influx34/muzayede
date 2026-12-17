@@ -1,7 +1,5 @@
 package tr.muzayede
 
-import android.media.AudioAttributes
-import android.media.SoundPool
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,9 +7,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import tr.muzayede.ui.*
-import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<MuzayedeViewModel>()
@@ -22,19 +23,36 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(0xFF0D0E1C.toInt())
         )
+        lifecycleScope.launch {
+            val sound = GameAudio(applicationContext)
+            try {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    // Each resume starts at the current counters, never replaying old sales or wins.
+                    val state = model.controller.state
+                    var sale = state.value.soundEvent
+                    var win = state.value.victoryEvent
+                    try {
+                        state.collect { s ->
+                            val enabled = s.categories.isNotEmpty() && !s.options.muted
+                            sound.update(
+                                music = enabled && s.options.music,
+                                effects = enabled && s.options.audio,
+                                gavel = s.soundEvent > sale,
+                                victory = s.victoryEvent > win
+                            )
+                            sale = s.soundEvent
+                            win = s.victoryEvent
+                        }
+                    } finally {
+                        sound.update(music = false, effects = false)
+                    }
+                }
+            } finally {
+                sound.close()
+            }
+        }
         setContent {
             val state by model.controller.state.collectAsStateWithLifecycle()
-            val gavel = remember { Gavel() }
-            DisposableEffect(gavel) {
-                gavel.load(applicationContext)
-                onDispose { gavel.close() }
-            }
-            var lastEvent by remember { mutableLongStateOf(state.soundEvent) }
-            LaunchedEffect(state.soundEvent) {
-                if (state.soundEvent > lastEvent && state.options.audio)
-                    gavel.play()
-                lastEvent = state.soundEvent
-            }
             val copy = remember(state.options.language) {
                 Copy(this@MainActivity, state.options.language)
             }
@@ -42,43 +60,5 @@ class MainActivity : ComponentActivity() {
                 MuzayedeApp(state, model.controller)
             }
         }
-    }
-}
-
-// Audio services can stall during boot. Serialize native calls off the UI thread.
-private class Gavel {
-    private val worker = Executors.newSingleThreadExecutor()
-    private var pool: SoundPool? = null
-    private var sound = 0
-    @Volatile private var ready = false
-
-    fun load(context: android.content.Context) = worker.execute {
-        try {
-            val effects = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-            ).build()
-            pool = effects
-            effects.setOnLoadCompleteListener { _, _, status -> ready = status == 0 }
-            sound = effects.load(context, R.raw.gavel, 1)
-        } catch (_: RuntimeException) {
-            ready = false
-        }
-    }
-
-    fun play() {
-        if (ready) worker.execute {
-            try {
-                pool?.play(sound, .82f, .82f, 1, 0, 1f)
-            } catch (_: RuntimeException) {
-                ready = false
-            }
-        }
-    }
-
-    fun close() {
-        ready = false
-        worker.execute { pool?.release() }
-        worker.shutdown()
     }
 }
