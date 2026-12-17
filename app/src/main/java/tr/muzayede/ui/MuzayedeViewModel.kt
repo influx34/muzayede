@@ -1,5 +1,7 @@
 package tr.muzayede.ui
 
+import tr.muzayede.R
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,7 +20,7 @@ import java.util.Locale
 enum class Page { HOME, SETUP, PLAY, RESULT, SERIES, SETTINGS, RULES, HISTORY }
 
 data class Setup(
-    val names: List<String> = listOf("Oyuncu 1", "Oyuncu 2"),
+    val names: List<String> = listOf("", ""),
     val budget: Int = 20,
     val capacity: Int = 5,
     val preset: Category? = null,
@@ -30,7 +32,7 @@ data class Setup(
 
 data class MuzayedeState(
     val page: Page = Page.HOME,
-    val loading: String? = "Müzayede hazırlanıyor…",
+    val loading: String? = "Müzayede…",
     val error: String? = null,
     val options: Options = Options(),
     val categories: List<Category> = emptyList(),
@@ -50,10 +52,11 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
     val state = _state.asStateFlow()
     private val s get() = _state.value
     private var writing = false
+    private val ui get() = Copy(getApplication(), s.options.language)
 
     init { load() }
 
-    // Ekran yeni durumu ancak SQLite işlemi başarıyla tamamlandığında görür.
+    // Publish state changes only after the database transaction succeeds.
     private fun runAction(label: String? = null, action: suspend () -> Unit) {
         if (writing) return
         writing = true
@@ -65,7 +68,7 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 val info = if (e is IllegalArgumentException) e.message else null
-                _state.update { it.copy(error = info ?: "Kayıt açılamadı veya yazılamadı. Boş alanı kontrol edip tekrar dene.") }
+                _state.update { it.copy(error = info ?: ui(R.string.load_error)) }
             } finally {
                 _state.update { it.copy(loading = null) }
                 writing = false
@@ -75,26 +78,28 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun <T> io(block: suspend () -> T) = withContext(Dispatchers.IO) { block() }
 
-    fun load() = runAction("Müzayede hazırlanıyor…") {
-        val catalog = io { store.categories() }
-        _state.update { it.copy(categories = catalog) }
+    fun load() = runAction("Müzayede…") {
         val options = store.options()
+        _state.update { it.copy(options = options) }
+        val catalog = io { store.categories(options.language) }
         val active = io { store.restore() }
         _state.update { it.copy(categories = catalog, options = options, session = active) }
         if (active != null) resumeSession(active)
     }
 
     fun saveOptions(options: Options) = runAction {
-        require(Moderator.validEndpoint(options.endpoint)) { "Geçerli bir HTTPS sunucu adresi gerekli." }
+        require(Moderator.validEndpoint(options.endpoint)) { ui(R.string.bad_url) }
+        val catalog = if (s.options.language == options.language) s.categories
+            else io { store.categories(options.language) }
         store.preferences(options)
-        _state.update { it.copy(options = options, page = Page.HOME) }
+        _state.update { it.copy(options = options, categories = catalog, page = Page.HOME, setup = Setup()) }
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
     fun open(page: Page) {
         if (writing) return
         if (page == Page.HISTORY) {
-            runAction("Geçmiş açılıyor…") {
+            runAction(ui(R.string.loading_history)) {
                 val records = io { store.history() }
                 _state.update { it.copy(page = page, history = records, archived = true) }
             }
@@ -125,28 +130,30 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
             val others = s.categories.filter { c -> previous.rounds.none { it.game.category == c.title } }
             Setup(previous.names, previous.budget, previous.capacity,
                 others.randomOrNull() ?: s.categories.randomOrNull(), tournament = true, continuing = true)
-        } else Setup(preset = s.categories.firstOrNull { it.title == "Kahvaltı menüsü" }
+        } else Setup(names = List(2) { ui(R.string.player_default, it + 1) },
+            preset = s.categories.firstOrNull { it.title == "Kahvaltı menüsü" || it.title == "Breakfast menu" }
             ?: s.categories.firstOrNull(), tournament = tournament)
         _state.update { it.copy(page = Page.SETUP, setup = config, archived = false) }
     }
 
-    fun start() = runAction("Gizli havuz hazırlanıyor…") {
+    fun start() = runAction(ui(R.string.loading_pool)) {
         val cfg = s.setup
-        val names = cfg.names.map { it.trim() }
-        require(names.all { it.isNotBlank() } && names.distinctBy { it.lowercase(Locale("tr")) }.size == 2) {
-            "İki farklı oyuncu adı gir."
+        val previous = s.session.takeIf { cfg.continuing }
+        val names = previous?.series?.names ?: cfg.names.map { it.trim() }.also { players ->
+            require(players.all { it.isNotBlank() } && players.distinctBy { it.lowercase(ui.locale) }.size == 2) {
+                ui(R.string.distinct_players)
+            }
         }
         val title = cfg.preset?.title ?: cfg.title.trim()
-        val moderation = Moderator(s.options.endpoint)
+        val moderation = Moderator(s.options.endpoint, s.options.language)
         val plan = io {
             moderation.plan(title, cfg.preset, cfg.manual.lines(), cfg.capacity * 2, store.recent(title))
         }
         val game = Engine.start(names, cfg.budget, cfg.capacity, plan.category.title, plan.pool)
-        val previous = s.session.takeIf { cfg.continuing }
         val series = previous?.series ?: if (cfg.tournament) Series(names, cfg.budget, cfg.capacity) else null
         val id = maxOf(System.currentTimeMillis(), (series?.rounds?.lastOrNull()?.time ?: 0) + 1)
         val active = Session(previous?.id ?: id, Match(id, game, plan.category), series, previous?.tieBreak == true)
-        // Tamamlanmamış bir turnuvanın önceki turları yeni oyuna geçerken de korunur.
+        // Keep completed rounds when replacing a tournament with a new game.
         val abandoned = s.session?.series?.takeIf { !cfg.continuing && it.rounds.isNotEmpty() }
         io { store.save(active, ended = abandoned, newPool = game) }
         _state.update { it.copy(session = active, page = Page.PLAY, round = null, board = null,
@@ -194,8 +201,8 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun evaluate(active: Session) {
         val match = requireNotNull(active.match)
-        _state.update { it.copy(loading = "Jüri kadroları inceliyor…") }
-        val verdict = io { Moderator(s.options.endpoint).judge(match.category, match.game.rosters) }
+        _state.update { it.copy(loading = ui(R.string.judging)) }
+        val verdict = io { Moderator(s.options.endpoint, s.options.language).judge(match.category, match.game.rosters) }
         val round = Round(match.game, verdict, match.id, match.category.criteria, match.automatic)
         val series = active.series?.add(round)
         val ended = series != null && active.tieBreak && series.champion != null

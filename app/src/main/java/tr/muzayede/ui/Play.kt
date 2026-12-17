@@ -1,5 +1,7 @@
 package tr.muzayede.ui
 
+import tr.muzayede.R
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -39,6 +41,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     val series = s.session?.series
     val match = s.session?.match ?: return
     val index = match.visibleIndex
@@ -56,7 +59,7 @@ fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
     val total = game.pool.size
     if (game.phase == Phase.FINISHED && !moving) {
         Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-            Action("Jüri sonucunu göster",onClick=vm::resume)
+            Action(ui(R.string.view_verdict),onClick=vm::resume)
         }
         return
     }
@@ -81,19 +84,19 @@ fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
             horizontalAlignment=Alignment.CenterHorizontally) {
             Gap(9)
             Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
-                TinyButton(Glyph.Back,"Kaydet ve çık",onClick=vm::back)
+                TinyButton(Glyph.Back,ui(R.string.save_exit),onClick=vm::back)
                 Column(Modifier.weight(1f).padding(horizontal=11.dp)) {
-                    Caption(if(series==null) "Ürün $count / $total" else
-                        "Tur " + (series.rounds.size+1) + "   •   Ürün $count / $total",Gold)
+                    Caption(if(series==null) ui(R.string.item_number, count, total) else
+                        ui(R.string.series_number, series.rounds.size + 1, count, total),Gold)
                     Text(game.category,color=Paper,fontWeight=FontWeight.Bold,fontSize=17.sp,lineHeight=21.sp)
                 }
-                if (series != null && !moving) TinyButton(Glyph.Cup,"Turnuvayı sonlandır",Gold) { end = true }
+                if (series != null && !moving) TinyButton(Glyph.Cup,ui(R.string.end_series),Gold) { end = true }
             }
             Gap(11)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                 repeat(total) { i ->
                     val fill by animateColorAsState(when { i < index -> Green; i == index -> Gold; else -> Edge },
-                        tween(270),label="Ürün ilerlemesi")
+                        tween(270),label="Item progress")
                     Box(Modifier.weight(1f).height(4.dp).background(fill,CircleShape))
                 }
             }
@@ -139,14 +142,14 @@ fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             val heading = when {
-                                automatic -> "Otomatik aktarım " + match.autoNumber + " / " + match.automatic
-                                sale.price > 0 -> "Satıldı"
-                                else -> "Ücretsiz aktarım"
+                                automatic -> ui(R.string.transfer, match.autoNumber, match.automatic)
+                                sale.price > 0 -> ui(R.string.sold)
+                                else -> ui(R.string.free_transfer)
                             }
                             Text(heading,color=Green,fontWeight=FontWeight.Bold,fontSize=16.sp)
                             Gap(4)
                             Text(game.names[sale.player] + "  ·  " +
-                                (if(sale.price==0) "Ücretsiz" else sale.price.toString()+" puan"),
+                                (if(sale.price==0) ui(R.string.free) else ui.quantity(R.plurals.amount, sale.price, sale.price)),
                                 color=team(sale.player),fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
                         }
                     }
@@ -155,24 +158,24 @@ fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
                 AuctionControls(game,vm)
             } else {
                 BoxCard {
-                    Caption(if(shared) "Ortak karar" else "Dağıtım hakkı", if(shared) Gold else color)
+                    Caption(if(shared) ui(R.string.joint_choice) else ui(R.string.allocation), if(shared) Gold else color)
                     Gap(4)
-                    Text(if(shared) "Ürün kime gitsin?" else game.names[player] + " seçiyor",
+                    Text(if(shared) ui(R.string.recipient) else ui(R.string.chooses, game.names[player]),
                         fontSize=21.sp, fontWeight=FontWeight.ExtraBold,color=Paper)
                     Gap(5)
-                    Hint(if(shared) "İkinizin de bütçesi bitti. Ürünleri birlikte dağıtın."
-                        else game.names[1-player] + " bütçesini bitirdi. Bu ürünü alabilir ya da rakibine verebilirsin.")
+                    Hint(if(shared) ui(R.string.no_funds)
+                        else ui(R.string.opponent_empty, game.names[1-player]))
                 }
                 Gap(10)
                 if (shared) {
                     repeat(2) { i ->
-                        Action(game.names[i]+"  ·  Ücretsiz",color=team(i)) { vm.give(game,i) }
+                        Action(ui(R.string.gift, game.names[i]),color=team(i)) { vm.give(game,i) }
                         Gap(8)
                     }
                 } else {
-                    Action("Kendime al  ·  1 puan", color=color) { vm.give(game,player) }
+                    Action(ui(R.string.take), color=color) { vm.give(game,player) }
                     Gap(8)
-                    Action("Rakibime ücretsiz ver  ·  0 puan",color=Paper,dark=true) { vm.give(game,1-player) }
+                    Action(ui(R.string.give),color=Paper,dark=true) { vm.give(game,1-player) }
                 }
             }
             if (series != null && !moving) {
@@ -180,27 +183,28 @@ fun Play(s: MuzayedeState, game: Game, vm: MuzayedeViewModel) {
                 TextButton({end=true}) {
                     Mark(Glyph.Cup,Gold,17)
                     Spacer(Modifier.width(8.dp))
-                    Text("Seri " + series.wins.joinToString(" – ") + "    •    Turnuvayı sonlandır",color=Mist)
+                    Text(ui(R.string.series_end, series.wins.joinToString(" – ")),color=Mist)
                 }
             }
             Gap(16)
         }
     }
-    if (end) Confirm("Turnuvayı sonlandır?", "Bu tur yarıda kalır. Şampiyonu tamamlanan turların galibiyet sayısı belirler.",
-        "Sonlandır",{end=false},vm::endSeries)
+    if (end) Confirm(ui(R.string.end_title), ui(R.string.end_during),
+        ui(R.string.end_action),{end=false},vm::endSeries)
 }
 
 @Composable
 private fun PlayerCard(game: Game, i: Int, active: Boolean, modifier: Modifier,
                        index: Int, incoming: Boolean, flight: Animatable<Float, AnimationVector1D>,
                        onTarget: (Offset) -> Unit) {
+    val ui = LocalCopy.current
     val color=team(i)
     val visible = game.sales.take(index)
     val roster = visible.mapIndexedNotNull { n, award -> game.pool[n].takeIf { award.player==i } }
     val balance = game.budget - visible.sumOf { if(it.player==i) it.price else 0 }
     val bid=game.bids[i]
     val shape=RoundedCornerShape(19.dp)
-    val line by animateColorAsState(if(active) color else Edge, label="Sıra")
+    val line by animateColorAsState(if(active) color else Edge, label="Turn")
     Column(modifier.clip(shape).background(Panel)
         .background(Brush.verticalGradient(listOf(color.copy(if(active) .17f else .06f),Color.Transparent)))
         .border(if(active) 2.dp else 1.dp,line,shape).padding(12.dp)) {
@@ -215,7 +219,7 @@ private fun PlayerCard(game: Game, i: Int, active: Boolean, modifier: Modifier,
             Spacer(Modifier.width(4.dp))
             RollingText("$balance",Paper,24)
             Spacer(Modifier.width(5.dp))
-            Text("puan",color=Mist,fontSize=12.sp)
+            Text(ui.quantity(R.plurals.points, balance),color=Mist,fontSize=12.sp)
         }
         Gap(6)
         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -240,7 +244,7 @@ private fun PlayerCard(game: Game, i: Int, active: Boolean, modifier: Modifier,
             Text(roster.size.toString()+"/"+game.capacity,color=Mist,fontSize=12.sp,fontWeight=FontWeight.Bold)
         }
         Gap(8)
-        if (roster.isEmpty()) Hint("Kadro boş")
+        if (roster.isEmpty()) Hint(ui(R.string.empty_lineup))
         roster.forEach { item ->
             val appear = remember(item) { Animatable(0f) }
             LaunchedEffect(item) { appear.animateTo(1f,tween(300)) }
@@ -254,13 +258,14 @@ private fun PlayerCard(game: Game, i: Int, active: Boolean, modifier: Modifier,
         Gap(9)
         HorizontalDivider(color=Edge)
         Gap(7)
-        Text("Son teklif   "+(if(bid>0) "$bid" else "—"),color=if(bid>0) color else Mist,
+        Text(ui(R.string.last_bid, if(bid>0) "$bid" else "—"),color=if(bid>0) color else Mist,
             fontSize=13.sp,fontWeight=FontWeight.SemiBold,lineHeight=17.sp)
     }
 }
 
 @Composable
 private fun AuctionControls(game: Game, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     val current=game.turn
     val color=team(current)
     val leader=game.leader
@@ -268,9 +273,9 @@ private fun AuctionControls(game: Game, vm: MuzayedeViewModel) {
     BoxCard(pad=13) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Caption("En yüksek teklif")
+                Caption(ui(R.string.top_bid))
                 Gap(4)
-                RollingText(if(leader == null) "Henüz teklif yok" else game.names[leader] + "  ·  " + game.high + " puan",
+                RollingText(if(leader == null) ui(R.string.no_bids) else game.names[leader] + "  ·  " + ui.quantity(R.plurals.amount, game.high, game.high),
                     if (leader == null) Paper else team(leader),16)
             }
             Mark(Glyph.Gavel,if (leader==null) Mist else Gold,26)
@@ -280,16 +285,16 @@ private fun AuctionControls(game: Game, vm: MuzayedeViewModel) {
         Gap(11)
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Caption("Sırada",color)
+                Caption(ui(R.string.up_next),color)
                 RollingText(game.names[current],Paper,17)
             }
-            if(game.canBid) Stepper(amount,game.minimum,game.balances[current],"Teklif",tint=color) { amount=it }
-            else Hint("Bütçe yetmiyor",Modifier.weight(1.2f),Gold)
+            if(game.canBid) Stepper(amount,game.minimum,game.balances[current],ui(R.string.bid),tint=color) { amount=it }
+            else Hint(ui(R.string.short_funds),Modifier.weight(1.2f),Gold)
         }
     }
     Gap(12)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        Action("Teklif Ver",Modifier.weight(1.22f),color,enabled=game.canBid) { vm.bid(game,amount) }
-        Action("SAT",Modifier.weight(1f),Green,Glyph.Gavel,enabled=game.canSell) { vm.sell(game) }
+        Action(ui(R.string.place_bid),Modifier.weight(1.22f),color,enabled=game.canBid) { vm.bid(game,amount) }
+        Action(ui(R.string.sell),Modifier.weight(1f),Green,Glyph.Gavel,enabled=game.canSell) { vm.sell(game) }
     }
 }

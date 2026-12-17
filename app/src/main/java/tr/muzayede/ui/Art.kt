@@ -73,9 +73,9 @@ private fun DrawScope.spark(x: Float, y: Float, r: Float, color: Color) {
 
 @Composable
 fun MuzayedeArt(modifier: Modifier, trophy: Boolean = false) {
-    val motion = rememberInfiniteTransition(label = "Sahne")
+    val motion = rememberInfiniteTransition(label = "Stage")
     val drift by motion.animateFloat(-1f, 1f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "Işık")
+        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "Light")
     Canvas(modifier) {
         val factor = min(size.width / 340f, size.height / 192f)
         translate((size.width - 340*factor)/2, (size.height-192*factor)/2) {

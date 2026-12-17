@@ -3,9 +3,8 @@ package tr.muzayede.engine
 import kotlin.random.Random
 
 /**
- * Android ve arayüzden bağımsız iki kişilik oyun motoru.
- * Her işlem, düğmenin gösterildiği andaki sürüm numarasını taşır. Eski bir
- * ekrandan gelen ikinci dokunuş aynı ürünü tekrar satamaz veya dağıtamaz.
+ * Two-player engine independent of Android. Each action carries the revision
+ * shown to the player so a second tap cannot sell or allocate the same item twice.
  */
 object Engine {
     fun start(
@@ -52,7 +51,7 @@ object Engine {
     private fun award(game: Game, player: Int, price: Int): Game {
         val sales = game.sales.toMutableList()
         sales.add(Sale(player, price))
-        // Kontenjan, bütçe kuralından önce gelir. Aktarım aynı işlemde biter.
+        // Filling a lineup takes priority over budgets. Finish all transfers atomically.
         if (sales.count { it.player == player } == game.capacity) {
             repeat(game.pool.size - sales.size) { sales.add(Sale(1 - player, 0)) }
         }

@@ -5,7 +5,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import tr.muzayede.judge.Verdict
 
-/** Oyun geçmişindeki tur kimliği, kayıt yeniden okunduğunda değişmez. */
+/** Round IDs remain stable across saves. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Round(
@@ -27,7 +27,7 @@ data class Round(
     val winner: Int? get() = leadingPlayer(scores)
 }
 
-/** Berabere biten turlar geçmişte kalır, iki tarafa da galibiyet yazılmaz. */
+/** Keep tied rounds in history without awarding a win. */
 @Serializable
 data class Series(
     val names: List<String>,

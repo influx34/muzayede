@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
+import org.junit.rules.ExternalResource
+import kotlinx.coroutines.runBlocking
 import tr.muzayede.data.*
 import tr.muzayede.engine.*
 import tr.muzayede.judge.Category
@@ -14,7 +16,20 @@ import tr.muzayede.judge.Criterion
 
 @RunWith(AndroidJUnit4::class)
 class MuzayedeDeviceTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val language = object : ExternalResource() {
+        private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+        private lateinit var original: Options
+        override fun before() = runBlocking {
+            MuzayedeStore(context).use {
+                original = it.options()
+                it.preferences(Options(language = "tr"))
+            }
+        }
+        override fun after() = runBlocking {
+            MuzayedeStore(context).use { it.preferences(original) }
+        }
+    }
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun persistedSessionPreservesTurnPoolAndBids() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -46,7 +61,43 @@ class MuzayedeDeviceTest {
 
     private fun waitHome() {
         waitText("Yeni Oyun")
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Müzayede hazırlanıyor…").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithText("Müzayede…").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun changingLanguageSwitchesCatalogAndOfflineResults() {
+        waitHome()
+        tap("Ayarlar")
+        tap("English")
+        tap("Save")
+        waitText("New game")
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        runBlocking {
+            MuzayedeStore(context).use {
+                assertEquals("en", it.options().language)
+                assertEquals(105, it.categories("en").size)
+                assertEquals(105, it.categories("tr").size)
+            }
+        }
+        compose.activityRule.scenario.recreate()
+        tap("New game")
+        tap("Breakfast menu")
+        waitText("Search categories")
+        compose.onNodeWithText("Kahvaltı menüsü").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close").performClick()
+        repeat(4) { compose.onNodeWithContentDescription("Decrease Slots").performScrollTo().performClick() }
+        tap("Start game")
+        tap("Place bid")
+        tap("SELL")
+        waitText("Final results")
+        compose.onNodeWithText("OFFLINE AUTOMATIC SCORING").assertExists()
+        tap("Main menu")
+        tap("Settings")
+        tap("Türkçe")
+        tap("Kaydet")
+        waitHome()
+        tap("Yeni Oyun")
+        waitText("Kahvaltı menüsü")
+        compose.onNodeWithText("Breakfast menu").assertDoesNotExist()
     }
 
     private fun sellFirstBid() {
@@ -82,13 +133,12 @@ class MuzayedeDeviceTest {
         val pool = start.game.pool
         sellFirstBid()
         tap("Rakibime ücretsiz ver  ·  0 puan")
-        // Yeni ürün numarası aktarım sürerken görünebilir. tap ayrıca etkin düğmeyi bekler.
+        // The next item number can appear before the transfer ends. Wait for an enabled action.
         waitText("ÜRÜN 3 / 6")
         tap("Kendime al  ·  1 puan")
         waitText("Ürün kime gitsin?")
 
-        // İlk alıcı zaten iki ürün aldı. Kura kimden başlarsa başlasın, dördüncü
-        // ürünü ona vererek kalan iki ürünün rakibe aktarılmasını tetikle.
+        // Give the fourth item to the first buyer to trigger two free transfers.
         val choice = button(start.game.names[first] + "  ·  Ücretsiz").performScrollTo()
         compose.waitForIdle()
         val clock = compose.mainClock
@@ -97,7 +147,7 @@ class MuzayedeDeviceTest {
             choice.performClick()
             for (number in 1..2) {
                 val progress = hasText("Otomatik aktarım $number / 2", substring = true, ignoreCase = true)
-                // Otomatik saat, iki geçişi birden atlayıp doğrudan finale gidebilir.
+                // Advance manually to inspect both transfers before the final screen.
                 compose.waitUntil(20_000) {
                     clock.advanceTimeBy(64L)
                     compose.onAllNodes(progress).fetchSemanticsNodes().isNotEmpty()

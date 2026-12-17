@@ -1,5 +1,7 @@
 package tr.muzayede.ui
 
+import tr.muzayede.R
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -32,10 +34,11 @@ import android.content.Intent
 import java.text.SimpleDateFormat
 import java.util.Date
 
-private fun date(time: Long) = SimpleDateFormat("d MMM yyyy  •  HH:mm",Locale("tr")).format(Date(time))
+private fun date(time: Long, locale: Locale) = SimpleDateFormat("d MMM yyyy  •  HH:mm",locale).format(Date(time))
 
 @Composable
 private fun Scores(round: Round) {
+    val ui = LocalCopy.current
     val g = round.game
     BoxCard {
         repeat(2) { i ->
@@ -57,7 +60,7 @@ private fun Scores(round: Round) {
         HorizontalDivider(color=Edge)
         Gap(12)
         Row {
-            Caption("Jüri puanları",modifier=Modifier.weight(1.8f))
+            Caption(ui(R.string.jury_scores),modifier=Modifier.weight(1.8f))
             repeat(2) { i ->
                 Text(g.names[i],Modifier.weight(1f),color=team(i),textAlign=TextAlign.End,
                     fontSize=13.sp,fontWeight=FontWeight.Bold)
@@ -78,13 +81,14 @@ private fun Scores(round: Round) {
 
 @Composable
 fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     val g = round.game
     val winner = round.winner
     val gap = kotlin.math.abs(round.scores[0]-round.scores[1])
     val context = LocalContext.current
     val canPlay = !s.archived && !s.fromBoard
     val series = s.board
-    val title = if(winner == null) "Berabere!" else g.names[winner]+" kazandı!"
+    val title = if(winner == null) ui(R.string.tie_title) else ui(R.string.winner, g.names[winner])
     fun share() {
         val body=buildString {
             appendLine("Müzayede • " + g.category)
@@ -93,32 +97,32 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
                 appendLine(g.names[i]+" ("+round.scores[i]+"/100)")
                 appendLine(g.rosters[i].joinToString(", "))
             }
-            append(if (round.verdict.online) "Yapay zekâ jürisi" else "Çevrimdışı otomatik değerlendirme")
+            append(if (round.verdict.online) ui(R.string.ai_judge) else ui(R.string.offline_judge))
         }
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type="text/plain"
             putExtra(Intent.EXTRA_TEXT,body)
-        }, "Sonucu paylaş"))
+        }, ui(R.string.share)))
     }
     Box(Modifier.fillMaxSize()) {
         Screen {
-            Header(if(s.archived || s.fromBoard) "Tur sonucu" else "Büyük final",vm::back) {
-                TinyButton(Glyph.Share,"Sonucu paylaş",onClick=::share)
+            Header(if(s.archived || s.fromBoard) ui(R.string.round_result) else ui(R.string.grand_final),vm::back) {
+                TinyButton(Glyph.Share,ui(R.string.share),onClick=::share)
             }
             Text(g.category, color=Mist,fontSize=16.sp,textAlign=TextAlign.Center)
             MuzayedeArt(Modifier.height(134.dp).fillMaxWidth(),trophy=true)
             Text(title,color=Gold,fontSize=30.sp,lineHeight=34.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
             Gap(4)
-            Text(if(gap>0) "$gap puan farkla" else "İki kadro da aynı puanı aldı",
+            Text(if(gap>0) ui.quantity(R.plurals.margin, gap, gap) else ui(R.string.level_score),
                 color=Paper,fontWeight=FontWeight.Bold)
             Gap(14)
-            Caption(if(round.verdict.online) "Yapay zekâ jürisi" else "Çevrimdışı otomatik değerlendirme", Lilac)
+            Caption(if(round.verdict.online) ui(R.string.ai_judge) else ui(R.string.offline_judge), Lilac)
             Gap(10)
             Scores(round)
             if(round.automatic>0) {
                 Gap(10)
                 val recipient = g.sales.last().player
-                Hint("Kontenjan dolunca kalan " + round.automatic + " ürün ücretsiz aktarıldı. Alan oyuncu " + g.names[recipient] + ".")
+                Hint(ui.quantity(R.plurals.auto_summary, round.automatic, round.automatic, g.names[recipient]))
             }
             repeat(2) { i ->
                 val review=round.verdict.reviews[i]
@@ -132,11 +136,11 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
                     Gap(13)
                     HorizontalDivider(color=Edge)
                     Gap(12)
-                    Caption("Güçlü yön",Green)
+                    Caption(ui(R.string.strength),Green)
                     Gap(4)
                     Hint(review.strength)
                     Gap(10)
-                    Caption("Geliştirebileceğin yön",Gold)
+                    Caption(ui(R.string.improve),Gold)
                     Gap(4)
                     Hint(review.weakness)
                     Gap(13)
@@ -145,19 +149,19 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
             }
             Gap(20)
             when {
-                s.fromBoard -> Action("Seri tablosu", icon=Glyph.Cup,onClick=vm::back)
-                s.archived -> Action("Geçmişe dön",onClick=vm::back)
+                s.fromBoard -> Action(ui(R.string.standings), icon=Glyph.Cup,onClick=vm::back)
+                s.archived -> Action(ui(R.string.back_history),onClick=vm::back)
                 series != null -> {
-                    Action("Seri tablosu   " + series.wins.joinToString(" – "),icon=Glyph.Cup,onClick=vm::board)
+                    Action(ui(R.string.board_score, series.wins.joinToString(" – ")),icon=Glyph.Cup,onClick=vm::board)
                     Gap(10)
-                    Action(if(s.session?.tieBreak == true) "Final turu" else "Sonraki tur",color=Paper,dark=true) {
+                    Action(if(s.session?.tieBreak == true) ui(R.string.tie_round) else ui(R.string.next_round),color=Paper,dark=true) {
                         vm.setup(true,true)
                     }
                 }
                 canPlay -> {
-                    Action("Yeni Oyun",icon=Glyph.Play) { vm.setup(false) }
+                    Action(ui(R.string.new_match),icon=Glyph.Play) { vm.setup(false) }
                     Gap(10)
-                    Action("Ana menü",color=Paper,dark=true) { vm.open(Page.HOME) }
+                    Action(ui(R.string.main_menu),color=Paper,dark=true) { vm.open(Page.HOME) }
                 }
             }
         }
@@ -167,23 +171,24 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
 
 @Composable
 fun Tournament(s: MuzayedeState, series: Series, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     val active = s.session?.series != null && !s.archived
     val champion = series.champion
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Screen {
-            Header(if(active) "Seri tablosu" else "Turnuva sonucu",vm::back)
+            Header(if(active) ui(R.string.standings) else ui(R.string.series_result),vm::back)
             if(!active) {
                 MuzayedeArt(Modifier.height(119.dp).fillMaxWidth(),trophy=true)
                 Text(when {
-                    series.rounds.isEmpty() -> "Tur tamamlanmadı"
-                    champion == null -> "Seri berabere!"
-                    else -> "Şampiyon " + series.names[champion] + "!"
+                    series.rounds.isEmpty() -> ui(R.string.no_round)
+                    champion == null -> ui(R.string.tie_series)
+                    else -> ui(R.string.champion, series.names[champion])
                 },color=Gold,fontSize=27.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
                 Gap(14)
             }
             BoxCard {
-                Caption("Galibiyet sayısı",modifier=Modifier.align(Alignment.CenterHorizontally))
+                Caption(ui(R.string.wins),modifier=Modifier.align(Alignment.CenterHorizontally))
                 Gap(9)
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     repeat(2) { i ->
@@ -191,27 +196,27 @@ fun Tournament(s: MuzayedeState, series: Series, vm: MuzayedeViewModel) {
                         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
                             Text(series.names[i],color=team(i),fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
                             Text(series.wins[i].toString(),color=Paper,fontSize=38.sp,fontWeight=FontWeight.Black)
-                            Hint("En iyi tur  "+series.best[i])
+                            Hint(ui(R.string.best_round, series.best[i]))
                         }
                     }
                 }
             }
             Gap(16)
             if(active) {
-                Action(if(s.session?.tieBreak==true) "Final turunu başlat" else "Sonraki tur",icon=Glyph.Play) { vm.setup(true,true) }
+                Action(if(s.session?.tieBreak==true) ui(R.string.start_tie) else ui(R.string.next_round),icon=Glyph.Play) { vm.setup(true,true) }
                 Gap(7)
-                Action("Turnuvayı sonlandır",color=Lilac,dark=true, icon=Glyph.Cup) { confirm=true }
+                Action(ui(R.string.end_series),color=Lilac,dark=true, icon=Glyph.Cup) { confirm=true }
             } else if(!s.archived && champion==null && series.rounds.isNotEmpty()) {
-                Action("Final turu oyna",icon=Glyph.Cup) { vm.tieBreak() }
+                Action(ui(R.string.play_tie),icon=Glyph.Cup) { vm.tieBreak() }
             }
-            Label("Oynanan turlar  •  " + series.rounds.size)
+            Label(ui(R.string.played_rounds, series.rounds.size))
             series.rounds.forEachIndexed { index, round ->
                 BoxCard(Modifier.clickable { vm.detail(round) }) {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text((index+1).toString()+".  "+round.game.category,color=Paper,fontWeight=FontWeight.Bold)
                             Gap(4)
-                            Hint(round.winner?.let { series.names[it]+" kazandı" } ?: "Berabere")
+                            Hint(round.winner?.let { ui(R.string.won_round, series.names[it]) } ?: ui(R.string.tie))
                         }
                         Spacer(Modifier.width(6.dp))
                         Text(round.scores.joinToString(" – "),fontWeight=FontWeight.ExtraBold,color=Gold,fontSize=17.sp)
@@ -220,22 +225,23 @@ fun Tournament(s: MuzayedeState, series: Series, vm: MuzayedeViewModel) {
                 }
                 Gap(9)
             }
-            TextButton(vm::back) { Text(if(s.archived) "Geçmişe dön" else "Ana menü") }
+            TextButton(vm::back) { Text(if(s.archived) ui(R.string.back_history) else ui(R.string.main_menu)) }
         }
         if(!active && !s.archived && champion!=null) Confetti(Modifier.fillMaxSize())
     }
-    if(confirm) Confirm("Turnuvayı sonlandır?", "Seri skoru kaydedilecek. Beraberlik varsa bir final turu daha oynayabilirsin.",
-        "Sonlandır",{confirm=false},vm::endSeries)
+    if(confirm) Confirm(ui(R.string.end_title), ui(R.string.end_after),
+        ui(R.string.end_action),{confirm=false},vm::endSeries)
 }
 
 @Composable
 fun History(s: MuzayedeState, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     var tournaments by rememberSaveable { mutableStateOf(false) }
     val entries=s.history.filter { (it.series!=null)==tournaments }
     Screen {
-        Header("Geçmiş",vm::back)
+        Header(ui(R.string.history),vm::back)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("Maçlar","Turnuvalar").forEachIndexed { i, label ->
+            listOf(ui(R.string.matches),ui(R.string.tournaments)).forEachIndexed { i, label ->
                 Action(label,Modifier.weight(1f),dark=(i==1)!=tournaments) { tournaments=i==1 }
             }
         }
@@ -244,17 +250,17 @@ fun History(s: MuzayedeState, vm: MuzayedeViewModel) {
             Gap(36)
             Mark(Glyph.Clock,Lilac,49)
             Gap(13)
-            Text("Henüz kayıt yok",color=Paper,fontWeight=FontWeight.Bold)
+            Text(ui(R.string.empty_history),color=Paper,fontWeight=FontWeight.Bold)
             Gap(6)
-            Hint("Tamamlanan " + (if(tournaments) "turnuvalar" else "maçlar") + " burada görünür.")
+            Hint(ui(if(tournaments) R.string.empty_series else R.string.empty_matches))
         }
         entries.forEach { e ->
             val names=e.series?.names ?: requireNotNull(e.round).game.names
             val points=e.series?.wins ?: requireNotNull(e.round).scores
             BoxCard(Modifier.clickable { vm.record(e) }) {
-                Caption(date(e.id))
+                Caption(date(e.id, ui.locale))
                 Gap(8)
-                Text(e.round?.game?.category ?: (e.series?.rounds?.size.toString() + " turluk seri"),
+                Text(e.round?.game?.category ?: ui(R.string.series_count, e.series?.rounds?.size ?: 0),
                     color=Paper,fontSize=17.sp,fontWeight=FontWeight.Bold)
                 Gap(9)
                 Row(verticalAlignment=Alignment.CenterVertically) {

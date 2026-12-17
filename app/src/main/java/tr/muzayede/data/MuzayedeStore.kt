@@ -15,12 +15,20 @@ import tr.muzayede.engine.Game
 import tr.muzayede.engine.Round
 import tr.muzayede.engine.Series
 import tr.muzayede.judge.Category
+import java.util.Locale
 
 private val Context.preferences by preferencesDataStore("tercihler")
 private val audioKey = booleanPreferencesKey("ses")
 private val urlKey = stringPreferencesKey("moderator")
+private val languageKey = stringPreferencesKey("language")
 
-data class Options(val audio: Boolean = true, val endpoint: String = "")
+fun initialLanguage() = if (Locale.getDefault().language == "tr") "tr" else "en"
+
+data class Options(
+    val audio: Boolean = true,
+    val endpoint: String = "",
+    val language: String = initialLanguage()
+)
 
 @Serializable
 data class Match(
@@ -28,7 +36,7 @@ data class Match(
     val game: Game,
     val category: Category,
     val automatic: Int = 0,
-    // Satış kaydı tek işlemdir. Ekranda hangi ürünün yolda olduğu ayrıca korunur.
+    // Save the whole sale atomically and track animation progress separately.
     val pending: Int? = null
 ) {
     init {
@@ -51,7 +59,7 @@ data class Session(
 
 data class Record(val id: Long, val round: Round? = null, val series: Series? = null)
 
-/** Tek bir işlem hem devam kaydını hem geçmişi günceller. */
+/** Update the active session and its history in one transaction. */
 class MuzayedeStore(private val context: Context, name: String = "muzayede.db") :
     SQLiteOpenHelper(context, name, null, 1) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -64,18 +72,25 @@ class MuzayedeStore(private val context: Context, name: String = "muzayede.db") 
 
     suspend fun options(): Options {
         val p = context.preferences.data.first()
-        return Options(p[audioKey] ?: true, p[urlKey] ?: "")
+        return Options(p[audioKey] ?: true, p[urlKey] ?: "",
+            p[languageKey]?.takeIf { it == "en" || it == "tr" } ?: initialLanguage())
     }
 
     suspend fun preferences(options: Options) {
         context.preferences.edit {
             it[audioKey] = options.audio
             it[urlKey] = options.endpoint
+            it[languageKey] = options.language
         }
     }
 
-    fun categories(): List<Category> = context.assets.open("categories.json").bufferedReader().use {
-        Json.decodeFromString(it.readText())
+    fun categories(language: String): List<Category> {
+        val file = if (language == "en") "categories_en.json" else "categories.json"
+        return context.assets.open(file).bufferedReader().use {
+            Json.decodeFromString<List<Category>>(it.readText()).also { catalog ->
+                check(catalog.isNotEmpty() && catalog.all { row -> row.language == language })
+            }
+        }
     }
 
     fun restore(): Session? =

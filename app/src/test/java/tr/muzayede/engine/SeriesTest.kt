@@ -27,7 +27,7 @@ class SeriesTest {
         var game = Engine.start(names, budget, capacity, "Kategori $time",
             List(2 * capacity) { "Seçenek $it" })
         if (complete) {
-            // Birer puanla dönüşümlü kazançlarda son ürün ücretsiz aktarılır.
+            // Alternating one-point sales leave the last item for a free transfer.
             repeat(2 * capacity - 1) {
                 game = Engine.bid(game, 1, game.revision)
                 game = Engine.sell(game, game.revision)

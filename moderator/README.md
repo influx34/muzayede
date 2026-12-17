@@ -1,73 +1,98 @@
-# İsteğe bağlı yapay zekâ moderatörü
+# Optional AI moderator
 
-Adres alanı boşken oyun hiçbir model isteği göndermez. Hazır kategorilerin havuzları ve jüri cihazda çalışır. Kendi başlığın için çevrimdışı oynarken en az iki oyuncunun toplam kontenjanı kadar benzersiz seçenek yaz.
+The game runs offline by default. The app selects items from its built-in catalog and scores the final rosters on the device. Leave the server address empty to keep it that way. For an offline custom round, enter enough distinct items to fill both rosters.
 
-## Sunucuyu çalıştırma
+This service adds category generation and model-written reviews. It calls a model provider over HTTPS and keeps the provider key on the server. The Android app still manages the auction, validates the scores and decides the winner. The server never receives individual bids.
 
-Bu örnek ek paket gerektirmez. Node.js 22 veya daha yeni bir sürüm kullan. Aşağıdaki komutları `moderator` klasöründe çalıştır.
+## Run the service
 
-1. Sunucu ortamında `MODEL_URL`, `MODEL_NAME` ve `MODEL_KEY` değerlerini tanımla. İlki model sağlayıcısının HTTPS sohbet tamamlama uç noktasının **tam adresi**, ikincisi model kimliği, üçüncüsü sağlayıcının erişim anahtarıdır. Anahtarı yalnızca sunucunun gizli değer yöneticisinden ver. Uygulamaya veya depoya ekleme.
-2. `node server.test.mjs` komutuyla yerel ve ücretsiz sözleşme testlerini çalıştır. Bu testler örnek model yanıtları kullanır.
-3. `node server.mjs` komutunu çalıştır. Süreç sadece `127.0.0.1:8787` üzerinden dinler.
-4. Geçerli TLS sertifikalı, erişimi sınırlandırılmış bir ağ geçidinde `/plan` ve `/judge` yollarını bu yerel porta yönlendir. Örneğin sunucuya yalnızca kendi özel ağından erişim ver. İstemcinin bağlanacağı HTTPS temel adresini oyunun ayarlarına yaz. Örnek adres `https://oyun.example.org` biçimindedir.
+Use Node.js 22 or later. No third-party packages are required.
 
-Örnek sunucu, sohbet mesajlarıyla JSON nesnesi üreten bir HTTP hizmeti bekler. İstek gövdesinde `model`, `messages`, `temperature`, `max_tokens` ve `response_format` alanlarını kullanır. Yanıtı `choices[0].message.content` içindeki JSON metninden okur. Sağlayıcın farklı bir şema kullanıyorsa `server.mjs` içindeki `chatModel` işlevini değiştir. Mobil istemci aynı kalabilir.
+1. Run `node server.test.mjs` from this directory. The tests use mock responses and make no external model calls.
+2. Set the three environment variables below in the server environment. Load the key from a secret manager. Keep it out of the APK, repository and logs.
+3. Run `node server.mjs`. The process listens on `127.0.0.1:8787`.
+4. Forward `/plan` and `/judge` to that port through an access-controlled HTTPS gateway with a valid TLS certificate. A private network is one option.
+5. Enter the gateway's base address in the game's settings, for example `https://game.example.org`. The client appends the route names.
 
-**Erişim ve maliyet**
-Bu örnekte hesap girişi yoktur. Sunucuyu herkese açık ve korumasız bir adreste çalıştırma. Sunucunun tüm kullanıcılar için ortak sınırı dakikada 8, UTC günü başına 200 model çağrısıdır. Sayaçlar bellekte tutulur ve süreç yeniden başladığında sıfırlanır. Ücretli kullanım için sağlayıcı tarafında da harcama sınırı uygula. İstek gövdelerini günlüklerden uzak tut.
+| Variable | Value |
+| --- | --- |
+| `MODEL_URL` | Full HTTPS URL of the provider's chat completion endpoint |
+| `MODEL_NAME` | Model identifier supplied by the provider |
+| `MODEL_KEY` | Private bearer token used only by this server |
 
-## Mobil istemci sözleşmesi
+The example has no user authentication. Restrict network access before connecting a paid provider. The server allows eight model calls per minute and 200 per UTC day across all players. The counters reset when the process restarts. Configure spending limits with the provider as well.
 
-Her iki yol UTF-8 JSON gövdeli POST istekleri alır. Başarı yanıtı HTTP 200 ve `application/json` içerik türündedir.
+The bundled `chatModel` adapter sends `model`, `messages`, `temperature`, `response_format` and `max_tokens`. It reads a JSON string from `choices[0].message.content`. Replace this adapter to support a different protocol while keeping the mobile API unchanged.
 
-### Havuz oluşturma
+## Mobile API
 
-`/plan` isteği yalnızca başlık ve aday sayısı içerir.
+Both routes accept UTF-8 JSON via POST and return `application/json`. Set `language` to `en` or `tr` for the current round. Older clients that omit the field receive the original `tr` behavior. The server rejects unsupported values and unrecognized fields before contacting the model.
+
+### Generate candidates
+
+`POST /plan` accepts a title, a candidate count from 4 to 28 and the round language.
 
 ```json
-{"title":"Kahvaltı menüsü","count":4}
+{"title":"Breakfast menu","count":4,"language":"en"}
 ```
 
-Yanıttaki dört liste sırasıyla popüler, orta düzey, beklenmedik ve absürt seçenekleri tutar. Bu bilgi oyunculara gösterilmez. Listelerin boyutları arasında en fazla bir fark olabilir. Dört ölçütün ağırlıkları toplamı 100 olmalıdır.
+The four internal groups hold crowd favorites, everyday choices, unexpected picks and playful surprises. Every item must fit the category. For example, a spicy kebab is an unconventional but edible breakfast. Players see only the current item's name.
 
 ```json
 {
-  "groups":[["Menemen"],["Beyaz peynir"],["Tarhana çorbası"],["Kokoreç"]],
+  "groups":[["Pancakes"],["Scrambled eggs"],["Rice porridge"],["Spicy kebab"]],
   "criteria":[
-    {"name":"Kahvaltıya uygunluk","weight":30},
-    {"name":"Lezzet","weight":30},
-    {"name":"Çeşitlilik","weight":20},
-    {"name":"Menü bütünlüğü","weight":20}
+    {"name":"Breakfast fit","weight":30},
+    {"name":"Flavor","weight":30},
+    {"name":"Variety","weight":20},
+    {"name":"Menu balance","weight":20}
   ]
 }
 ```
 
-Uygulama önceki seçimleri paylaşmadan tekrarları azaltmak için bazen ek aday ister. Yerel seçici tam kontenjan kadar ürünü tur başlamadan belirler. Hazır kategorilerde yerleşik ölçütler korunur. Elle yazılmış seçenekler varsa havuz için model çağrısı yapılmaz.
+Groups may differ in size by at most one item. The four positive integer weights must total 100. Preset categories keep their own criteria. The app can request extra candidates to reduce repeats without sharing previous pools. It chooses the exact number of items and fixes their order before the first bid. A manually entered list skips pool generation.
 
-### Jüri
+### Review the final rosters
 
-`/judge` isteği sadece başlık, ölçütler ve iki anonim kadro içerir. Oyuncu adları, bütçe, alış fiyatı ve geçmiş gönderilmez. Seçenekler ve iki kadro tutarlı bir sıraya sokulur. Modelin yanıtı telefonda tekrar doğru oyuncularla eşleştirilir. Elle yazılmış seçenekler de çevrimiçi finalde gönderileceğinden hassas bilgi kullanma.
+`POST /judge` receives the category title, four criteria, language and two anonymous rosters. The client sorts the items and rosters into a consistent order. Player names, prices, budgets and prior results stay on the device. Online judging includes custom category names and items, so avoid entering sensitive information.
 
 ```json
 {
-  "title":"Kahvaltı menüsü",
+  "title":"Breakfast menu",
+  "language":"en",
   "criteria":[
-    {"name":"Kahvaltıya uygunluk","weight":30},
-    {"name":"Lezzet","weight":30},
-    {"name":"Çeşitlilik","weight":20},
-    {"name":"Menü bütünlüğü","weight":20}
+    {"name":"Breakfast fit","weight":30},
+    {"name":"Flavor","weight":30},
+    {"name":"Variety","weight":20},
+    {"name":"Menu balance","weight":20}
   ],
-  "rosters":[["Beyaz peynir","Menemen"],["Kokoreç","Tarhana çorbası"]]
+  "rosters":[["Pancakes","Scrambled eggs"],["Rice porridge","Spicy kebab"]]
 }
 ```
 
-İki değerlendirmenin ve puanların sırası istekteki kadrolar ve ölçütlerle aynı olmalıdır. Uygulama puan aralıklarını denetler, toplamları kendisi hesaplar ve kazananı belirler.
+Return one review per roster in the same order. Each integer score must be between zero and the corresponding criterion weight. The app maps the reviews to the players and computes the totals.
 
 ```json
-{"reviews":[
-  {"scores":[29,27,16,17],"strength":"Menemen sofrayı taşıyor.","weakness":"Bir içecek iyi giderdi.","comment":"Jüri ekmeği kaptı bile!"},
-  {"scores":[16,18,13,9],"strength":"Çorba iç ısıtıyor.","weakness":"İki ağır seçim kahvaltı dengesini bozdu.","comment":"Sabahın sekizinde gece büfesi açtık!"}
-]}
+{
+  "reviews":[
+    {
+      "scores":[29,27,16,17],
+      "strength":"Sweet pancakes pair well with savory eggs.",
+      "weakness":"Fresh fruit would add a lighter note.",
+      "comment":"The jury voted for another stack."
+    },
+    {
+      "scores":[22,25,18,14],
+      "strength":"The mild porridge balances the heat of the kebab.",
+      "weakness":"Both dishes are heavy for an early start.",
+      "comment":"That kebab woke us up before the alarm."
+    }
+  ]
+}
 ```
 
-İstemci bağlantı hatası, zaman aşımı veya geçersiz yanıtta hazır havuza ve yerel jüriye döner. Sadece başlık girilmiş özel bir tur için yeterli yerel seçenek yoksa oyuncudan liste istenir. Yerel jüri hazır seçeneklerin içerik profillerini, çeşitliliği ve uyumu ölçüt ağırlıklarıyla birleştirir. Elle yazılan seçeneklerde içerik profili olmadığı için başlık ve sözcük özelliklerini kullanan basit bir dil oyunu uygular. Bu sonuçların kaynağı finalde belirtilir.
+### Errors and offline fallback
+
+A valid response returns HTTP 200. Invalid input, unknown routes, oversized bodies and unsupported content types return 400, 404, 413 and 415 respectively. The server returns 429 at the call limit and 502 for invalid model output or provider failures. Error responses contain an empty JSON object.
+
+If the service is unavailable or returns an invalid response, the app falls back to its local catalog and scoring rules. For a custom title without a local pool, the app asks for a manual list. The results screen identifies the source of the review.

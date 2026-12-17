@@ -1,5 +1,7 @@
 package tr.muzayede.ui
 
+import tr.muzayede.R
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -47,21 +49,22 @@ private fun Field(value: String, label: String, modifier: Modifier = Modifier, t
 
 @Composable
 private fun SelectCategory(all: List<Category>, selected: Category?, close: () -> Unit, pick: (Category) -> Unit) {
+    val ui = LocalCopy.current
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = remember(query, all) {
-        all.filter { it.title.lowercase(Locale("tr")).contains(query.trim().lowercase(Locale("tr"))) }
+    val filtered = remember(query, all, ui.locale) {
+        all.filter { it.title.lowercase(ui.locale).contains(query.trim().lowercase(ui.locale)) }
     }
     Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.widthIn(max=560.dp).fillMaxWidth(.94f).fillMaxHeight(.86f)) {
             BoxCard(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Kategori seç", Modifier.weight(1f), color=Paper, fontWeight=FontWeight.Bold,fontSize=22.sp)
-                    TinyButton(Glyph.Cross,"Kapat",onClick=close)
+                    Text(ui(R.string.pick_category), Modifier.weight(1f), color=Paper, fontWeight=FontWeight.Bold,fontSize=22.sp)
+                    TinyButton(Glyph.Cross,ui(R.string.close),onClick=close)
                 }
                 Gap(8)
-                Field(query,"Kategori ara",Modifier.fillMaxWidth()) { query = it.take(100) }
+                Field(query,ui(R.string.search_categories),Modifier.fillMaxWidth()) { query = it.take(100) }
                 Gap(14)
-                Caption(filtered.size.toString() + " kategori")
+                Caption(ui.quantity(R.plurals.categories_count, filtered.size, filtered.size))
                 Gap(6)
                 LazyColumn(Modifier.weight(1f)) {
                     items(filtered, key = { it.title }) { item ->
@@ -80,6 +83,7 @@ private fun SelectCategory(all: List<Category>, selected: Category?, close: () -
 
 @Composable
 fun SetupScreen(s: MuzayedeState, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     val cfg = s.setup
     var choose by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -87,80 +91,81 @@ fun SetupScreen(s: MuzayedeState, vm: MuzayedeViewModel) {
     val custom = cfg.preset == null
     Screen {
         Header(when {
-            cfg.continuing && s.session?.tieBreak == true -> "Final turu"
-            cfg.continuing -> "Yeni tur"
-            cfg.tournament -> "Yeni Turnuva"
-            else -> "Yeni Oyun"
+            cfg.continuing && s.session?.tieBreak == true -> ui(R.string.tie_round)
+            cfg.continuing -> ui(R.string.new_round)
+            cfg.tournament -> ui(R.string.new_series)
+            else -> ui(R.string.new_match)
         }, vm::back)
         if (!cfg.continuing) {
-            Caption("Oyuncular", modifier=Modifier.fillMaxWidth())
+            Caption(ui(R.string.players), modifier=Modifier.fillMaxWidth())
             Gap(6)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(2) { i ->
-                    Field(cfg.names[i],(i+1).toString()+". oyuncu",Modifier.weight(1f),team(i)) { value ->
+                    Field(cfg.names[i],ui(R.string.player_field, i + 1),Modifier.weight(1f),team(i)) { value ->
                         vm.edit(cfg.copy(names = cfg.names.toMutableList().apply { set(i,value.take(20)) }))
                     }
                 }
             }
-            Label("Kişi başına")
+            Label(ui(R.string.each))
             BoxCard(pad=13) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text("Bütçe",Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
-                    Stepper(cfg.budget,1,999,"Bütçe") { vm.edit(cfg.copy(budget=it)) }
+                    Text(ui(R.string.budget),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
+                    Stepper(cfg.budget,1,999,ui(R.string.budget)) { vm.edit(cfg.copy(budget=it)) }
                 }
                 Gap(10)
                 HorizontalDivider(color=Edge)
                 Gap(10)
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text("Kontenjan",Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
-                    Stepper(cfg.capacity,1,10,"Kontenjan") { vm.edit(cfg.copy(capacity=it)) }
+                    Text(ui(R.string.slots),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
+                    Stepper(cfg.capacity,1,10,ui(R.string.slots)) { vm.edit(cfg.copy(capacity=it)) }
                 }
             }
         } else {
             BoxCard {
                 Text(cfg.names.joinToString("  •  "), color=Paper,fontWeight=FontWeight.Bold)
-                Hint("Kişi başı " + cfg.budget + " puan ve " + cfg.capacity + " kontenjan")
+                Hint(ui.quantity(R.plurals.per_player, cfg.capacity, cfg.budget, cfg.capacity))
             }
         }
-        Label("Kategori")
+        Label(ui(R.string.category))
         BoxCard(Modifier.clickable { choose=true },border=Gold.copy(.5f),bg=Gold.copy(.07f)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Caption(s.categories.size.toString() + " hazır kategori", Gold)
+                    Caption(ui.quantity(R.plurals.preset_count, s.categories.size, s.categories.size), Gold)
                     Gap(4)
-                    Text(cfg.preset?.title ?: "Hazır kategori seç", color=Paper, fontSize=18.sp,fontWeight=FontWeight.Bold)
+                    Text(cfg.preset?.title ?: ui(R.string.pick_preset), color=Paper, fontSize=18.sp,fontWeight=FontWeight.Bold)
                 }
                 Mark(Glyph.Next,Gold)
             }
         }
         Gap(8)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Action("Rastgele",Modifier.weight(1f),Lilac,Glyph.Dice,enabled=s.categories.isNotEmpty(),dark=true) {
+            Action(ui(R.string.random_pick),Modifier.weight(1f),Lilac,Glyph.Dice,enabled=s.categories.isNotEmpty(),dark=true) {
                 s.categories.filter { it != cfg.preset }.randomOrNull()?.let {
                     vm.edit(cfg.copy(preset=it, manual=""))
                 }
             }
-            Action("Kendin yaz",Modifier.weight(1.12f),if(custom) Gold else Paper,Glyph.Edit,dark=true) {
+            Action(ui(R.string.manual),Modifier.weight(1.12f),if(custom) Gold else Paper,Glyph.Edit,dark=true) {
                 vm.edit(cfg.copy(preset=null))
             }
         }
         if (custom) {
             Gap(8)
-            Field(cfg.title,"Kategori adı",Modifier.fillMaxWidth()) { vm.edit(cfg.copy(title=it.take(100))) }
+            Field(cfg.title,ui(R.string.category_name),Modifier.fillMaxWidth()) { vm.edit(cfg.copy(title=it.take(100))) }
             Gap(8)
-            Field(cfg.manual,"Her satıra bir seçenek",Modifier.fillMaxWidth(),lines=7) {
+            Field(cfg.manual,ui(R.string.one_per_line),Modifier.fillMaxWidth(),lines=7) {
                 vm.edit(cfg.copy(manual=it.take(9000)))
             }
             Gap(6)
-            val manualCount = cfg.manual.lines().map { it.key() }.distinct().count { it.isNotEmpty() }
-            Hint("Girilen farklı seçenek sayısı $manualCount / $count. " +
-                if (s.options.endpoint.isBlank()) "Çevrimdışı modda en az $count seçenek yaz. Listeyi oyun başlamadan karıştıracağız."
-                else "Yapay zekânın havuzu oluşturması için listeyi boş bırak.")
+            val manualCount = cfg.manual.lines().distinctBy { it.key(s.options.language) }
+                .distinctBy { it.key() }.count { it.isNotBlank() }
+            Hint(ui(R.string.manual_count, manualCount, count) + " " +
+                if (s.options.endpoint.isBlank()) ui.quantity(R.plurals.enter_items, count, count)
+                else ui(R.string.ai_items))
         }
         Gap(20)
-        Hint("2 oyuncu    •    $count gizli ürün")
+        Hint(ui.quantity(R.plurals.setup_summary, count, count))
         Gap(10)
-        Action(if(cfg.tournament) "Turu Başlat" else "Oyunu Başlat",icon=Glyph.Play) {
+        Action(if(cfg.tournament) ui(R.string.start_round) else ui(R.string.start_match),icon=Glyph.Play) {
             if (!cfg.continuing && s.session != null) confirm = true else vm.start()
         }
     }
@@ -168,51 +173,82 @@ fun SetupScreen(s: MuzayedeState, vm: MuzayedeViewModel) {
         vm.edit(cfg.copy(preset=it,manual=""))
         choose=false
     }
-    if (confirm) Confirm("Yeni oyun başlasın mı?", "Devam eden oyun kapanacak. Tamamlanan turlar geçmişte kalacak.",
-        "Yeni oyuna geç", {confirm=false},vm::start)
+    if (confirm) Confirm(ui(R.string.replace_match), ui(R.string.replace_explanation),
+        ui(R.string.replace_confirm), {confirm=false},vm::start)
 }
 
 @Composable
 fun Settings(s: MuzayedeState, vm: MuzayedeViewModel) {
-    var audio by rememberSaveable { mutableStateOf(s.options.audio) }
-    var endpoint by rememberSaveable { mutableStateOf(s.options.endpoint) }
+    var language by rememberSaveable { mutableStateOf(s.options.language) }
+    val context = LocalContext.current
+    val preview = remember(language, context) { Copy(context, language) }
+    CompositionLocalProvider(LocalCopy provides preview) {
+        SettingsForm(s.options, vm, language) { language = it }
+    }
+}
+
+@Composable
+private fun SettingsForm(options: Options, vm: MuzayedeViewModel, language: String, choose: (String) -> Unit) {
+    val ui = LocalCopy.current
+    var audio by rememberSaveable { mutableStateOf(options.audio) }
+    var endpoint by rememberSaveable { mutableStateOf(options.endpoint) }
+    val validAddress = Moderator.validEndpoint(endpoint.trim())
     Screen {
-        Header("Ayarlar", vm::back)
+        Header(ui(R.string.settings), vm::back)
+        Caption(ui(R.string.language), modifier = Modifier.fillMaxWidth())
+        Gap(8)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("en" to "English", "tr" to "Türkçe").forEach { (code, title) ->
+                val selected = language == code
+                Action(title, Modifier.weight(1f), if (selected) Gold else Paper,
+                    icon = if (selected) Glyph.Check else null, dark = !selected) { choose(code) }
+            }
+        }
+        Gap(8)
+        Hint(ui(R.string.language_note), Modifier.fillMaxWidth())
+        Gap(16)
         BoxCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Mark(if(audio) Glyph.Sound else Glyph.Mute,Gold)
                 Spacer(Modifier.width(12.dp))
-                Text("Tokmak sesi",Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
+                Text(ui(R.string.gavel_sound),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
                 Switch(audio,{ audio=it })
             }
         }
-        Label("Moderatör")
+        Label(ui(R.string.moderator))
         BoxCard {
-            Text(if(endpoint.isBlank()) "Çevrimdışı mod" else "Yapay zekâ bağlantısı",color=Green,fontWeight=FontWeight.Bold)
+            Text(if(endpoint.isBlank()) ui(R.string.offline_mode) else ui(R.string.ai_connection),color=Green,fontWeight=FontWeight.Bold)
             Gap(8)
-            Hint("Adres boşken hazır kategoriler ve otomatik jüri cihazda çalışır. Bağlantı kurulamazsa yerel jüri devreye girer.")
+            Hint(ui(R.string.offline_summary))
             Gap(12)
-            Field(endpoint,"HTTPS sunucu adresi",Modifier.fillMaxWidth()) { endpoint=it.take(300) }
+            Field(endpoint,ui(R.string.server_address),Modifier.fillMaxWidth()) { endpoint=it.take(300) }
+            if (!validAddress) {
+                Gap(8)
+                Hint(ui(R.string.bad_url), color = Pink)
+            }
             Gap(10)
-            Hint("Yalnızca güvendiğin bir Müzayede sunucusu kullan. API anahtarını buraya yazma. Bağlanırsan kategori, ölçütler ve isimsiz kadrolar sunucuya gönderilir.")
+            Hint(ui(R.string.server_privacy))
         }
         Gap(20)
-        Action("Kaydet",icon=Glyph.Check) { vm.saveOptions(Options(audio,endpoint.trim())) }
+        Action(ui(R.string.save),icon=Glyph.Check,enabled=validAddress) {
+            vm.saveOptions(Options(audio,endpoint.trim(),language))
+        }
         Gap(24)
-        Caption("Müzayede   ·   1.0.0")
+        Caption("Müzayede   ·   1.1.0")
     }
 }
 
 @Composable
 fun Rules(vm: MuzayedeViewModel) = Screen {
-    Header("Oyun Kuralları", vm::back)
+    val ui = LocalCopy.current
+    Header(ui(R.string.rules), vm::back)
     val rules = listOf(
-        "Kadronu kur" to "Bir telefonu sırayla kullanın. Herkes aynı bütçe ve kontenjanla başlar. Ürün sayısı iki oyuncunun toplam kontenjanı kadardır. Sıralama baştan belirlenir ve değişmez.",
-        "Sırayla teklif ver" to "İlk ürüne kimin başlayacağı kurayla belirlenir. Her üründe başlama hakkı el değiştirir. En az 1 puanla aç, sonraki teklifi en az 1 artır. Kalan bütçenden fazlasını veremezsin.",
-        "Satışı onayla" to "İlk tekliften itibaren SAT düğmesi açılır. Sıradaki oyuncu artırmak istemezse SAT’a dokunur. Ürün en yüksek teklifi verene gider. Sadece onun bütçesi, satış anında azalır.",
-        "Kontenjan dolunca" to "İlk kadro tamamlandığı anda kalan tüm ürünler rakibe ücretsiz gider. Bu kural bütçeye bakılmadan önce uygulanır.",
-        "Bütçen avantajın" to "İkinizde de yer varsa ve birinizin puanı biterse puanı kalan oyuncu her ürünü 1 puana alabilir ya da rakibine bedava verebilir. İkinizde de puan kalmazsa birlikte ücretsiz dağıtın.",
-        "Jüri ve turnuva" to "Jüri yalnızca tamamlanan kadroları kategoriye özel ölçütlerle 100 üzerinden değerlendirir. Bütçe, fiyat ve önceki sonuçlar etkisizdir. Turnuvada galibiyet 1 puan, beraberlik 0 puandır. Seriyi eşit bitirirseniz final turu açabilirsiniz."
+        ui(R.string.build_roster) to ui(R.string.rule_1),
+        ui(R.string.bid_in_turn) to ui(R.string.rule_2),
+        ui(R.string.confirm_sale) to ui(R.string.rule_3),
+        ui(R.string.full_lineup) to ui(R.string.rule_4),
+        ui(R.string.budget_edge) to ui(R.string.rule_5),
+        ui(R.string.judge_series) to ui(R.string.rule_6)
     )
     rules.forEachIndexed { i, (name,body) ->
         BoxCard {
@@ -222,5 +258,5 @@ fun Rules(vm: MuzayedeViewModel) = Screen {
         }
         Gap(10)
     }
-    Action("Anladım",icon=Glyph.Check,onClick=vm::back)
+    Action(ui(R.string.got_it),icon=Glyph.Check,onClick=vm::back)
 }

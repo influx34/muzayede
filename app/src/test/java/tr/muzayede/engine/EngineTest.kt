@@ -143,7 +143,7 @@ class EngineTest {
         var g = game()
         for (i in 0..4) g = g.sellTo(if (i == 1) 1 else 0, 2)
         val before = g.balances
-        // Aynı anda hem bütçe hem kontenjan biter. Öncelik kontenjandadır.
+        // Filling the last slot takes priority even when spending the last point.
         val end = g.sellTo(0, before[0])
         assertEquals(Phase.FINISHED, end.phase)
         assertEquals(listOf(0, before[1]), end.balances)

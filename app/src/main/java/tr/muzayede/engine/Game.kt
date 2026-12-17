@@ -5,14 +5,13 @@ import java.util.Locale
 
 enum class Phase { AUCTION, DISTRIBUTION, SHARED, FINISHED }
 
-/** Ürün, havuzdaki sıra numarasıyla eşleşir. Otomatik aktarımlarda bedel sıfırdır. */
+/** Each sale corresponds to the item at the same index. Automatic transfers cost zero. */
 @Serializable
 internal data class Sale(val player: Int, val price: Int)
 
 /**
- * Başlangıç havuzu, biten satışlar ve açık teklifler tek doğruluk kaynağıdır.
- * Kadrolar ve bakiyeler kayda ikinci kez yazılmaz. Bu sayede kayıt açıldığında
- * kayıp ürün, farklı bir bakiye veya yeni bir kura oluşmaz.
+ * The initial pool, sales and open bids are authoritative. Compute lineups
+ * and balances directly from them so reloading cannot change the draw or balances.
  */
 @Serializable
 @ConsistentCopyVisibility
@@ -70,7 +69,7 @@ data class Game internal constructor(
         require(pool.distinctBy { it.trim().lowercase(turkish) }.size == pool.size)
         require(firstStarter in 0..1 && revision >= 0)
 
-        // Kayıt geri yüklenirken de her satışın gerçekleştiği andaki kuralı doğrula.
+        // Replay sales to validate the rules that applied at each step, even on restore.
         val remaining = intArrayOf(budget, budget)
         val slots = intArrayOf(capacity, capacity)
         for ((player, price) in sales) {

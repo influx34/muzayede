@@ -1,70 +1,81 @@
+<img align="right" src="docs/muzayede.svg" width="104" alt="Müzayede gavel">
+
 # Müzayede
 
-**Tek telefon, iki oyuncu, gizli bir havuz.** Menemen için son puanını harcar mısın? Bütçen biterse rakibin sıradaki kokoreci sana ücretsiz verebilir.
+**Two players. One phone. Ten hidden items.**
 
-[**Android APK’sını indir**](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk) · [Sürüm bilgileri](https://github.com/influx34/muzayede/releases) · [İsteğe bağlı moderatör](moderator/README.md)
+Would you spend your last point on pancakes? If you do, your opponent gets to decide whether barbecue ribs belong on your breakfast menu.
+
+<a href="https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk"><img src="docs/download.svg" width="132" height="34" align="middle" alt="Download"></a> &nbsp; Android 8.0+ &nbsp; · &nbsp; [Release notes](https://github.com/influx34/muzayede/releases/latest) &nbsp; · &nbsp; [Balance report](docs/balance.md)
+
+<br clear="right">
 
 <p align="center">
-<img src="docs/menu.png" width="31%" alt="Müzayede ana menüsü">
-<img src="docs/teklif.png" width="31%" alt="Teklif sırası ve iki oyuncunun kadroları">
-<img src="docs/juri.png" width="31%" alt="Kupa ve jüri puanları">
+  <img src="docs/home.png" width="31%" alt="Home screen with game and tournament modes">
+  <img src="docs/auction.png" width="31%" alt="Sam bids three points for Greek yogurt. Alex can raise or sell.">
+  <img src="docs/results.png" width="31%" alt="Alex wins the breakfast round with 88 points to Sam’s 60">
 </p>
 
-## Telefona kurulum
+## Play a round
 
-Android 8.0 veya daha yeni bir telefonda APK’yı indirip aç. Android sorarsa indirmeyi yaptığın uygulamaya bu dosyayı kurma izni ver. Kurulumdan sonra bu izni kapatabilirsin. Bu ilk dağıtım Android debug anahtarıyla imzalanmıştır. Mağaza sürümü değildir.
+1. **Pick a category.** Draft a soccer squad, pack for a road trip or choose a crew for a starship. Each player starts with 20 points and five slots by default. Both settings are adjustable.
+2. **Take turns bidding.** The first bidder is drawn at random. The opener alternates with each item. Bids start at one point and must beat the current offer by at least one.
+3. **Close the sale.** Tap **SELL** after any valid bid. Only the winner pays. The item moves into the winner’s lineup, then the next item appears.
+4. **Watch your budget.** When one player runs out of points, the other can take each item for one point or give it away for free. If both run out, decide together.
+5. **Fill both lineups.** As soon as one lineup is full, all remaining items automatically go to the other player for free, one at a time. This takes priority over the budget rule.
+6. **Compare scores.** Each lineup earns up to 100 points across four category-specific criteria. Share the scorecard or start another round.
 
-## Oyun
+In **New tournament**, each round win adds one point to the series. Draws award no points. End the series at any time to count completed rounds, or play a tiebreaker if the score is level.
 
-1. **Yeni Oyun** ile oyuncuların adlarını, kişi başı bütçeyi ve kontenjanı ayarla. Başlangıç değerleri 20 puan ve 5 yer. Bütçe 1–999, kontenjan 1–10 arasında değişir.
-2. Hazır listeden bir kategori seç, **Rastgele** düğmesine dokun veya **Kendin yaz** ile kendi kategorini oluştur. Çevrimdışı özel oyunda her satıra bir seçenek yaz. Her iki kadroyu dolduracak kadar farklı seçenek gerekir.
-3. İlk oyuncuyu kura belirler. Her yeni üründe açılış hakkı el değiştirir. Teklifler en az 1 puan artar. İlk teklifin ardından **SAT** açılır. Satış gerçekleşince yalnız kazanan ödeme yapar.
-4. İki kadroda da yer varken bir oyuncunun bütçesi biterse rakibi sıradaki ürünü 1 puana alabilir veya ücretsiz verebilir. İki bütçe de sıfırsa ürünleri ortak kararla dağıtın.
-5. **Bir kadro dolar dolmaz** kalan her şey otomatik olarak karşı tarafa ücretsiz gider. Bu kural bütçe kuralından önce uygulanır. Her ürün sırayla açılır ve oyuncunun boş yerine kayar. Aktarım için düğmeye basman gerekmez.
-6. Jüri iki kadroyu 100 üzerinden karşılaştırır. Final ekranında oyuncuların puanlarını, kadrolarını ve yorumlarını görebilir, sistem paylaşım menüsünden sonucu paylaşabilirsin.
+## Catalogs and judging
 
-**Yeni Turnuva** bölümünde her galibiyet 1 puan getirir. Beraberlikte puan yazılmaz. Seriyi tur sırasında bitirirsen yalnız tamamlanan turlar sayılır. Eşitlikte istersen ek final turu açabilirsin. Geçmişte bölüm bölüm maçlara ve turnuvalara ulaşabilirsin.
+**Settings → Game language** switches the interface and the active catalog together. Each of the two catalogs contains 105 categories with 32 entries each, for a total of 6,720 entries. Search, browse or roll for a random category. You can also write a custom list.
 
-## İçerik ve jüri
+Each draw favors items that did not appear the last time you played that category. Once the first item appears, the entire pool is fixed. Changing languages keeps saved rounds intact.
 
-105 hazır kategoride 32’şer seçenek bulunur. Her oyunun başında toplam kontenjan kadar ürün belirlenir. Tekrar oynarken bir önceki havuzda bulunmayan seçenekler önceliklidir. Oyun sırasında havuz değişmez.
+The **offline judge** runs on the device. It uses a deterministic scoring rubric, including item profiles, variety and how well the picks fit together. For custom lists, it uses word patterns such as shared sounds and distinct initials. Only the category and completed lineups affect the scores. Player identities, prices, remaining points and previous wins are excluded.
 
-Varsayılan jüri çevrimdışıdır. Kategorinin dört ölçütünün ağırlıkları 100 eder. Hazır oyunlarda seçenek profilleri, çeşitlilik ve uyum gibi özellikler kullanılır. Elle yazılan listelerde otomatik jüri konuyla sözcük ortaklığına, farklı kelimelere, seslere ve başlangıçlara bakar. Bu puanlar bir oyun kuralıdır. Harcamalar, kalan bütçeler ve eski galibiyetler jüriye verilmez.
+The [optional AI moderator](moderator/README.md) can generate items and score anonymous lineups through a server you configure. The app checks the response and computes the totals. If the service fails, built-in categories and offline scoring remain available. No provider key ships in the app.
 
-İsteğe bağlı çevrimiçi hizmet için [sunucu kılavuzuna](moderator/README.md) bak. Sunucu adresi boşken oyun hiçbir model isteği yapmaz. Adres girildiğinde havuz için kategori adı ve adet, final için kategori, ölçütler ve isimsiz kadrolar gönderilir. Anahtar sunucuda kalır. Hazır kategoriler ve otomatik jüri bağlantı kesildiğinde de çalışır.
+## Install and save
 
-## Kayıt ve gizlilik
+Download the signed debug APK above and open it on Android 8.0 or later. If Android requests permission to install from the downloading app, you can turn that permission off again after installation. The release page includes the SHA-256 digest.
 
-SQLite etkin oyunu, açık teklifleri, havuzu, sonuçları ve turnuvaları yerelde tutar. Ses ayarı ve isteğe bağlı sunucu adresi DataStore’da saklanır. Uygulama tekrar açıldığında yarım kalan oyuna döner. Uygulama verilerini temizlemek yerel kayıtları siler. Özel bir hesap gerekmez. Ağ erişimi isteğe bağlı moderatör içindir.
+The game requires no account. SQLite stores the active match, hidden pool, bids, transfer progress and history on the device. DataStore saves language, sound and the optional server address. Leaving that address empty keeps gameplay offline. Clearing app data removes local saves.
 
-## Derleme ve test
+## Build and test
 
-Android Studio ile proje kökünü aç veya JDK 17, Android SDK Platform 35 ve Build Tools 35.0.0 kullan. SDK yolunu `ANDROID_HOME` ile ya da yerel `local.properties` içindeki `sdk.dir` değeriyle tanımla. Windows PowerShell için komutlar aşağıda. macOS ve Linux’ta `.\gradlew.bat` yerine `./gradlew` kullan.
+Open the repository root in Android Studio, or use JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in a local `local.properties`.
 
-```powershell
-.\gradlew.bat testDebugUnitTest assembleDebug lintDebug
-.\gradlew.bat connectedDebugAndroidTest
-.\gradlew.bat assembleRelease
+```sh
+./gradlew testDebugUnitTest assembleDebug lintDebug
+./gradlew connectedDebugAndroidTest
 node moderator/server.test.mjs
 ```
 
-Cihaz testlerini boş bir test emülatöründe çalıştır. Bu testler oyun ve turnuva kaydı oluşturur. Sunucu testleri Node.js 22 ve üzeriyle yerel örnek yanıtlar kullanır. Gerçek model hesabı gerekmez.
+On Windows use `.\gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Run device tests on a dedicated emulator because they create games and tournament records. The server tests run on Node.js 22+ with a local mock provider.
 
-- Debug APK dosyası `app/build/outputs/apk/debug/app-debug.apk` altında oluşur.
-- `app/src/main/java/tr/muzayede/engine` Android’den bağımsız kuralları ve turnuvayı içerir.
-- `judge` yerel puanlama ve HTTPS istemcisini, `data` kalıcı kayıtları, `ui` Compose ekranlarıyla ViewModel ve StateFlow bağlantısını içerir.
-- `app/src/main/assets/categories.json` hazır kategori listesidir.
-- `app/src/test` oyun kuralları, 1.000 rastgele oyun, turnuva, kayıt, moderatör ve katalog testlerini içerir. `app/src/androidTest` cihazdaki SQLite ve Compose akışlarını sınar.
+The [balance check](docs/balance.md) runs 10,000 five-round tournaments using the production engine and offline judge. It reports win rates, ties, margins and how each item changed hands.
 
-## İmzalı release oluşturma
+### Project layout
 
-Android Studio’da **Build → Generate Signed Bundle / APK → APK** yoluyla kendine ait bir anahtar oluştur. Anahtar dosyasını ve parolaları özel tut. Komut satırında imzalama için proje kökünde Git tarafından yok sayılan `keystore.properties` dosyasını oluştur.
+| Directory under `app/src/main` | Responsibility |
+| --- | --- |
+| [engine](app/src/main/java/tr/muzayede/engine) | Pure Kotlin auction rules, immutable game state and tournaments |
+| [ui](app/src/main/java/tr/muzayede/ui) | Jetpack Compose, Material 3, animation and a ViewModel exposing StateFlow |
+| [data](app/src/main/java/tr/muzayede/data) | SQLite transactions and DataStore preferences |
+| [judge](app/src/main/java/tr/muzayede/judge) | Draw logic, offline scoring and the HTTPS client |
+| [assets](app/src/main/assets) | Built-in catalogs and weighted criteria |
+
+### Release signing
+
+Use **Build → Generate Signed Bundle / APK** in Android Studio to create a private keystore. For a command-line release, create a local `keystore.properties` in the project root. Git ignores this file.
 
 ```properties
-storeFile=C:/imzalar/muzayede.jks
-storePassword=YEREL_DEGER
+storeFile=/absolute/path/to/muzayede.jks
+storePassword=REPLACE_LOCALLY
 keyAlias=muzayede
-keyPassword=YEREL_DEGER
+keyPassword=REPLACE_LOCALLY
 ```
 
-`.\gradlew.bat assembleRelease` bu dosya varsa imzalı APK üretir. Dosya olmadan `app/build/outputs/apk/release/app-release-unsigned.apk` üretilir. Güncelleme için aynı imza gerekir. Farklı imzalı bir sürüme geçmek için kurulu uygulamayı kaldırırsan cihazdaki kayıtlar da silinir.
+Run `./gradlew assembleRelease`. Without signing properties, the output is `app/build/outputs/apk/release/app-release-unsigned.apk`. Keep signing keys and passwords private. Android updates require a compatible signing key. Uninstalling the existing app to switch signatures removes its local data.

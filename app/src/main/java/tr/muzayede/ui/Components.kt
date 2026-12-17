@@ -1,5 +1,7 @@
 package tr.muzayede.ui
 
+import tr.muzayede.R
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -34,6 +36,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Gold, onPrimary = Ink, secondary = Lilac, onSecondary = Ink, background = Ink,
         surface = Panel, onSurface = Paper, onSurfaceVariant = Mist, outline = Edge, surfaceContainerHigh = Panel
@@ -44,7 +47,7 @@ fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
         ).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
             val content = Modifier.widthIn(max = 600.dp).fillMaxSize()
             Box(content) {
-                AnimatedContent(targetState = s, contentKey = { it.page }, label = "Ekran",
+                AnimatedContent(targetState = s, contentKey = { it.page }, label = "Screen",
                     transitionSpec = {
                         val back = targetState.page == Page.HOME || targetState.page == Page.HISTORY
                         val enter = when (targetState.page) {
@@ -76,13 +79,13 @@ fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
                     }
                 }
             }
-            if (s.error != null) AlertDialog(onDismissRequest = { vm.clearError() },
-                title = { Text("İşlem tamamlanamadı") }, text = { Text(s.error) },
+            if (s.error != null) AlertDialog(onDismissRequest = { if (s.categories.isNotEmpty()) vm.clearError() },
+                title = { Text(ui(R.string.error_title)) }, text = { Text(s.error) },
                 confirmButton = { TextButton(onClick = {
                     vm.clearError()
                     if (s.categories.isEmpty()) vm.load()
                     else if (s.session?.match?.game?.phase == Phase.FINISHED) vm.resume()
-                }) { Text(if (s.categories.isEmpty() || s.session?.match?.game?.phase == Phase.FINISHED) "Tekrar dene" else "Tamam") } })
+                }) { Text(if (s.categories.isEmpty() || s.session?.match?.game?.phase == Phase.FINISHED) ui(R.string.retry) else ui(R.string.ok_button)) } })
         }
     }
 }
@@ -91,8 +94,8 @@ fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
 
 @Composable
 fun RollingText(value: String, color: Color, size: Int) {
-    val tint by animateColorAsState(color, tween(250),label="Değer rengi")
-    AnimatedContent(value, label="Değer",transitionSpec = {
+    val tint by animateColorAsState(color, tween(250),label="Value color")
+    AnimatedContent(value, label="Value",transitionSpec = {
         (fadeIn(tween(170,45)) + slideInVertically(tween(200)) { it/2 }) togetherWith
             (fadeOut(tween(110)) + slideOutVertically(tween(150)) { -it/2 })
     }) {
@@ -117,8 +120,9 @@ fun Screen(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun Header(title: String, back: () -> Unit, extra: @Composable () -> Unit = {}) {
+    val ui = LocalCopy.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TinyButton(Glyph.Back, "Geri", onClick = back)
+        TinyButton(Glyph.Back, ui(R.string.back), onClick = back)
         Text(title, Modifier.weight(1f).padding(horizontal = 12.dp), fontWeight = FontWeight.ExtraBold,
             fontSize = 22.sp, color = Paper, lineHeight = 26.sp)
         extra()
@@ -127,7 +131,8 @@ fun Header(title: String, back: () -> Unit, extra: @Composable () -> Unit = {}) 
 }
 
 @Composable fun Caption(text: String, color: Color = Mist, modifier: Modifier = Modifier) {
-    Text(text.uppercase(Locale("tr")), modifier, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+    val ui = LocalCopy.current
+    Text(text.uppercase(ui.locale), modifier, fontWeight = FontWeight.Bold, fontSize = 11.sp,
         lineHeight = 15.sp, color = color, letterSpacing = 1.1.sp)
 }
 
@@ -153,7 +158,7 @@ fun BoxCard(modifier: Modifier = Modifier, border: Color = Edge, bg: Color = Pan
 fun Action(label: String, modifier: Modifier = Modifier, color: Color = Gold, icon: Glyph? = null,
            enabled: Boolean = true, dark: Boolean = false, onClick: () -> Unit) {
     val fill by animateColorAsState(if (!enabled) Edge else if (dark) Panel else color,
-        tween(240),label="Düğme rengi")
+        tween(240),label="Button color")
     val fg = if (!enabled) Mist.copy(.62f) else if (dark) color else Ink
     val shape = RoundedCornerShape(17.dp)
     val base = if (!enabled || dark) Edge else Color.Black.copy(alpha = .25f).compositeOver(fill)
@@ -174,14 +179,16 @@ fun Action(label: String, modifier: Modifier = Modifier, color: Color = Gold, ic
 
 @Composable
 fun Confirm(title: String, text: String, action: String, close: () -> Unit, agree: () -> Unit) {
+    val ui = LocalCopy.current
     AlertDialog(onDismissRequest = close, title = { Text(title,fontWeight = FontWeight.Bold) },
         text = { Text(text) }, confirmButton = { Button(onClick = { close(); agree() }) { Text(action) } },
-        dismissButton = { TextButton(close) { Text("Vazgeç") } })
+        dismissButton = { TextButton(close) { Text(ui(R.string.cancel_button)) } })
 }
 
 @Composable
 fun Stepper(value: Int, min: Int, max: Int, name: String, modifier: Modifier = Modifier, tint: Color = Gold,
             change: (Int) -> Unit) {
+    val ui = LocalCopy.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         for (delta in listOf(-1, 1)) {
             if (delta == 1) Box(Modifier.widthIn(min=62.dp).padding(horizontal=3.dp),
@@ -189,7 +196,7 @@ fun Stepper(value: Int, min: Int, max: Int, name: String, modifier: Modifier = M
             val enabled = value+delta in min..max
             IconButton(onClick = { change(value+delta) }, enabled = enabled,
                 modifier = Modifier.size(48.dp).semantics {
-                    contentDescription = name + if (delta < 0) " azalt" else " artır"
+                    contentDescription = ui(if (delta < 0) R.string.step_down else R.string.step_up, name)
                 }.background(if (enabled) tint.copy(.15f) else Edge.copy(.6f), RoundedCornerShape(15.dp))) {
                 Mark(if (delta == -1) Glyph.Minus else Glyph.Plus, if (enabled) tint else Mist.copy(.52f))
             }
@@ -199,6 +206,7 @@ fun Stepper(value: Int, min: Int, max: Int, name: String, modifier: Modifier = M
 
 @Composable
 fun Home(s: MuzayedeState, vm: MuzayedeViewModel) {
+    val ui = LocalCopy.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 680.dp || s.session != null
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min=maxHeight)
@@ -211,10 +219,10 @@ fun Home(s: MuzayedeState, vm: MuzayedeViewModel) {
                     Spacer(Modifier.width(4.dp))
                     Box(Modifier.size(9.dp).background(Pink, CircleShape))
                     Spacer(Modifier.width(8.dp))
-                    Caption("2 oyuncu")
+                    Caption(ui(R.string.two_players))
                 }
                 TinyButton(if (s.options.audio) Glyph.Sound else Glyph.Mute,
-                    if (s.options.audio) "Sesi kapat" else "Sesi aç") {
+                    if (s.options.audio) ui(R.string.sound_off) else ui(R.string.sound_on)) {
                     vm.saveOptions(s.options.copy(audio = !s.options.audio))
                 }
             }
@@ -226,22 +234,22 @@ fun Home(s: MuzayedeState, vm: MuzayedeViewModel) {
                     lineHeight = ((titleSize + 10) / scale).sp, letterSpacing = (-1).sp,
                     fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1)
                 Gap(5)
-                Hint("Teklifini ver, kadronu kur!")
+                Hint(ui(R.string.tagline))
             }
             Gap(12)
             Column {
                 if (s.session != null) {
-                    Action(if (s.session.series != null) "Turnuvaya Devam" else "Oyuna Devam", color = Green, icon = Glyph.Play) { vm.resume() }
+                    Action(if (s.session.series != null) ui(R.string.resume_series) else ui(R.string.resume_match), color = Green, icon = Glyph.Play) { vm.resume() }
                     Gap(10)
                 }
-                Action("Yeni Oyun", icon = Glyph.Play) { vm.setup(false) }
+                Action(ui(R.string.new_match), icon = Glyph.Play) { vm.setup(false) }
                 Gap(11)
-                Action("Yeni Turnuva", color = Lilac, icon = Glyph.Cup, dark = true) { vm.setup(true) }
+                Action(ui(R.string.new_series), color = Lilac, icon = Glyph.Cup, dark = true) { vm.setup(true) }
             }
             Gap(10)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf(Triple(Glyph.Book, "Oyun Kuralları",Page.RULES), Triple(Glyph.Clock,"Geçmiş",Page.HISTORY),
-                    Triple(Glyph.Sliders,"Ayarlar",Page.SETTINGS)).forEach { (icon,title,page) ->
+                listOf(Triple(Glyph.Book, ui(R.string.rules),Page.RULES), Triple(Glyph.Clock,ui(R.string.history),Page.HISTORY),
+                    Triple(Glyph.Sliders,ui(R.string.settings),Page.SETTINGS)).forEach { (icon,title,page) ->
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { vm.open(page) }
                         .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Mark(icon,Mist,24)

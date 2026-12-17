@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** API anahtarı uygulamaya gelmez. TLS doğrulamasını platform yapar. */
+/** Keep provider credentials on the server and use Android's TLS verification. */
 internal class HttpsAIService(private val base: String) : AIService {
     override suspend fun plan(request: PoolRequest): PoolResponse =
         Json.decodeFromString(post("/plan", Json.encodeToString(request)))

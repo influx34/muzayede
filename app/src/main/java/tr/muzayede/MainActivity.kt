@@ -37,7 +37,12 @@ class MainActivity : ComponentActivity() {
                 lastEvent = state.soundEvent
             }
             DisposableEffect(effects) { onDispose { effects.release() } }
-            MuzayedeApp(state, model)
+            val copy = remember(state.options.language) {
+                Copy(this@MainActivity, state.options.language)
+            }
+            CompositionLocalProvider(LocalCopy provides copy) {
+                MuzayedeApp(state, model)
+            }
         }
     }
 }
