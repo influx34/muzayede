@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tr.muzayede.data.*
 import tr.muzayede.engine.*
@@ -57,6 +59,9 @@ class ArenaController(
     val state = _state.asStateFlow()
     private val s get() = _state.value
     private var writing = false
+    // Desktop persists preferences and matches in one snapshot. Serialize writes without
+    // making sound controls consume a bid or a transfer's single arrival callback.
+    private val writes = Mutex()
     private val ui get() = translate(s.options.language)
 
     init { load() }
@@ -68,7 +73,7 @@ class ArenaController(
         _state.update { it.copy(loading = label, error = null) }
         scope.launch {
             try {
-                action()
+                writes.withLock { action() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -100,10 +105,21 @@ class ArenaController(
         _state.update { it.copy(options = options, categories = catalog, page = Page.HOME, setup = Setup()) }
     }
 
-    fun updateSound(options: Options) = runAction {
+    fun updateSound(options: Options) {
         val next = s.options.copy(audio = options.audio, music = options.music, muted = options.muted)
-        store.preferences(next)
+        if (s.options == next) return
         _state.update { it.copy(options = next) }
+        scope.launch {
+            try {
+                writes.withLock {
+                    if (s.options == next) store.preferences(next)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (s.options == next) _state.update { it.copy(error = ui(R.string.load_error)) }
+            }
+        }
     }
 
     fun clearError() = _state.update { it.copy(error = null) }

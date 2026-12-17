@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import tr.muzayede.R
 import tr.muzayede.data.DesktopStore
+import tr.muzayede.data.GameStore
 import tr.muzayede.data.Options
 import tr.muzayede.engine.Phase
 import tr.muzayede.ui.*
@@ -50,6 +51,42 @@ class DesktopTest {
         val prefs = store().options()
         assertFalse(prefs.audible)
         assertEquals(musicOnly, prefs.toggleMute())
+    }
+
+    @Test fun adjustingMusicDuringTransferNeverDropsArrivalOrChangesTheBid() = runBlocking {
+        val db = store()
+        val saving = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val delayedStore = object : GameStore by db {
+            override suspend fun preferences(options: Options) {
+                saving.complete(Unit)
+                withTimeout(5_000L) { resume.await() }
+                db.preferences(options)
+            }
+        }
+        val c = ArenaController(delayedStore, this, ::Copy)
+        c.waitUntil { it.categories.isNotEmpty() }
+        c.setup(true)
+        c.start()
+        val g = c.waitUntil { it.page == Page.PLAY }.session!!.match!!.game
+        c.bid(g, 3)
+        val bid = c.waitUntil { it.session?.match?.game?.canSell == true }.session!!.match!!.game
+        c.sell(bid)
+        val sale = c.waitUntil { it.session?.match?.pending == 0 }
+        c.updateSound(sale.options.copy(music = false))
+        withTimeout(5_000L) { saving.await() }
+        assertFalse(c.state.value.options.music)
+        assertTrue(c.state.value.options.audio)
+        c.arrived(sale.session!!.match!!)
+        resume.complete(Unit)
+        val next = c.waitUntil { it.session?.match?.pending == null }
+        assertEquals(Page.PLAY, next.page)
+        assertEquals(1L, next.soundEvent)
+        assertEquals(sale.session.match!!.game, next.session!!.match!!.game)
+        assertEquals(3, next.session.match!!.game.sales.single().price)
+        val reopened = store()
+        assertEquals(next.options, reopened.options())
+        assertEquals(next.session, reopened.restore())
     }
 
     @Test fun secondWindowCannotClobberANewerSave() = runBlocking {

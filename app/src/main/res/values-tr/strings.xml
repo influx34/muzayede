@@ -6,6 +6,9 @@
     <string name="cancel_button">"Vazgeç"</string>
     <string name="sound_off">"Sesi kapat"</string>
     <string name="sound_on">"Sesi aç"</string>
+    <string name="sound_settings">"Ses ayarları"</string>
+    <string name="mute_all">"Tüm sesleri kapat"</string>
+    <string name="unmute_all">"Tüm sesleri aç"</string>
     <string name="tagline">"Teklifini ver, kadronu kur!"</string>
     <string name="resume_series">"Turnuvaya Devam"</string>
     <string name="resume_match">"Oyuna Devam"</string>

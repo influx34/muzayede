@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -31,6 +32,7 @@ import tr.muzayede.judge.*
 import java.util.Locale
 
 val LocalDesktop = staticCompositionLocalOf { false }
+internal val LocalSoundPanel = compositionLocalOf<MutableState<Boolean>> { error("Sound controls missing") }
 
 @Composable
 fun MuzayedeApp(s: MuzayedeState, vm: ArenaController) {
@@ -39,7 +41,10 @@ fun MuzayedeApp(s: MuzayedeState, vm: ArenaController) {
         primary = Gold, onPrimary = Ink, secondary = Lilac, onSecondary = Ink, background = Ink,
         surface = Panel, onSurface = Paper, onSurfaceVariant = Mist, outline = Edge, surfaceContainerHigh = Panel
     )) {
-        PlatformBackHandler(s.page != Page.HOME || s.loading != null) { vm.back() }
+        val soundPanel = rememberSaveable(s.page) { mutableStateOf(false) }
+        PlatformBackHandler(soundPanel.value || s.page != Page.HOME || s.loading != null) {
+            if (soundPanel.value) soundPanel.value = false else vm.back()
+        }
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF191932),Ink,Color(0xFF0B0C18)))
         ).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -53,8 +58,9 @@ fun MuzayedeApp(s: MuzayedeState, vm: ArenaController) {
                 }
             }
             val content = Modifier.widthIn(max = if (desktop) 1260.dp else 600.dp).fillMaxSize()
-            Box(content) {
-                AnimatedContent(targetState = s, contentKey = { it.page }, label = "Screen",
+                .then(if (soundPanel.value) Modifier.clearAndSetSemantics { } else Modifier)
+            CompositionLocalProvider(LocalSoundPanel provides soundPanel) {
+                AnimatedContent(targetState = s, modifier = content, contentKey = { it.page }, label = "Screen",
                     transitionSpec = {
                         val back = targetState.page == Page.HOME || targetState.page == Page.HISTORY
                         val enter = when (targetState.page) {
@@ -84,6 +90,10 @@ fun MuzayedeApp(s: MuzayedeState, vm: ArenaController) {
                         }
                     }
                 }
+            }
+            // Keep the desktop window focused while the player adjusts the mix.
+            AnimatedVisibility(soundPanel.value, enter = fadeIn(tween(150)), exit = fadeOut(tween(100))) {
+                SoundPanel(s.options, vm) { soundPanel.value = false }
             }
             AnimatedVisibility(s.loading != null, enter = fadeIn(tween(180,110)), exit = fadeOut(tween(120))) {
                 Box(Modifier.fillMaxSize().background(Ink.copy(.94f)).clickable(
@@ -140,9 +150,20 @@ fun AdaptiveScreen(content: @Composable ColumnScope.(Boolean) -> Unit) {
     }
 }
 
-@Composable fun TinyButton(icon: Glyph, description: String, tint: Color = Paper, onClick: () -> Unit) {
+@Composable fun TinyButton(icon: Glyph, description: String, tint: Color = Paper, enabled: Boolean = true,
+                           onClick: () -> Unit) {
     IconButton(onClick, Modifier.size(46.dp).semantics { contentDescription = description }
-        .background(Panel, CircleShape).border(1.dp, Edge, CircleShape)) { Mark(icon, tint, 21) }
+        .background(Panel, CircleShape).border(1.dp, Edge, CircleShape), enabled = enabled) {
+        Mark(icon, if (enabled) tint else Mist.copy(.45f), 21)
+    }
+}
+
+@Composable
+internal fun SoundButton(options: Options) {
+    val open = LocalSoundPanel.current
+    TinyButton(if (options.audible) Glyph.Sound else Glyph.Mute, LocalCopy.current(R.string.sound_settings)) {
+        open.value = true
+    }
 }
 
 @Composable

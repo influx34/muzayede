@@ -6,6 +6,9 @@
     <string name="cancel_button">"Cancel"</string>
     <string name="sound_off">"Mute sound"</string>
     <string name="sound_on">"Enable sound"</string>
+    <string name="sound_settings">"Sound settings"</string>
+    <string name="mute_all">"Mute all"</string>
+    <string name="unmute_all">"Unmute all"</string>
     <string name="tagline">"Place a bid. Build your lineup."</string>
     <string name="resume_series">"Resume tournament"</string>
     <string name="resume_match">"Resume game"</string>

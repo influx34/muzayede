@@ -30,7 +30,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
             packageName = 'Muzayede'
-            packageVersion = '1.3.0'
+            packageVersion = '1.3.1'
             vendor = 'influx34'
             description = 'Müzayede – a two-player auction game'
             modules('java.desktop', 'java.xml', 'jdk.crypto.ec', 'jdk.localedata')

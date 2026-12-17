@@ -116,81 +116,145 @@ function victory() {
 }
 
 function music() {
-  // Sixteen bars, 100 bpm. A swung eighth sits just behind the middle of each beat.
-  const beat = .6, song = track(64*beat)
-  const play = (at,beats,gain,voice) => mix(song,at*beat,beats*beat,gain,voice)
-  const bass = (at,n,len,vel) => play(at,len,vel,t => {
-    const a = tau*hz(n)*t*(1 + .022*exp(-t/.04))
-    return (1-exp(-t/.004))*exp(-t/.42)*min(1,(len*beat-t)/.084) *
-      (sin(a) + .53*sin(2*a)*exp(-t/.28) + .3*sin(3*a)*exp(-t/.15) + .15*sin(5*a)*exp(-t/.055))
+  // 28 bars at 140 BPM. Each sixteenth is exactly 2,362.5 samples.
+  const step = 60/140/4, song = track(28*16*step)
+  const note = (p,len,gain,voice) => mix(song, p*step, len*step, gain, voice)
+  const release = (t,d,r) => min(1, (d*step-t)/r)
+  const hit = (p,v) => note(p,3.6,v,t => {
+    const a = tau*(56*t + 1.75*(1-exp(-t/.016)))
+    return (1-exp(-t/.0013)) * exp(-t/.095) *
+      (tanh(1.58*sin(a)) + .19*sin(a*2.02) + .12*noise()*exp(-t/.005))
   })
-  const keys = (at,n,len,gain) => play(at,len,gain,t => {
-    const a = tau*hz(n)*t
-    const tine = .46*exp(-t/.12)*sin(a*2.004)
-    return (1-exp(-t/.008))*exp(-t/.65)*min(1,(len*beat-t)/.13) *
-      (sin(a+tine) + .28*sin(a*.997) + .12*sin(2.002*a)*exp(-t/.32))
-  })
-  const lead = (at,n,v) => play(at,2.4,v,t => {
-    const a = tau*hz(n)*t + .055*sin(tau*4.9*t)
-    return (1-exp(-t/.004))*exp(-t/.31) *
-      (sin(a)+.24*sin(a*2.002)*exp(-t/.15)+.36*sin(a*3.982)*exp(-t/.052))
-  })
-  const kick = (at,v) => play(at,.58,v,t =>
-    (1-exp(-t/.003))*sin(tau*(t*65+.91*(1-exp(-t/.018))))*exp(-t/.087))
-  const brush = (at,v,len) => {
-    let prev = 0
-    play(at,.5,v,t => {
-      const n = noise()
-      const x = n-prev
-      prev += .83*x
-      return (1-exp(-t/.004))*exp(-t/len)*x
+  const snare = (p,v) => {
+    let lp = 0
+    note(p,2.5,v,t => {
+      lp += .59*(noise()-lp)
+      const a = tau*(183*t+.69*(1-exp(-t/.014)))
+      return (1-exp(-t/.001))*exp(-t/.069) *
+        (lp*1.5 + (sin(a)+.47*sin(1.687*a))*exp(-t/.047))
     })
   }
-  const rim = (at,v) => play(at,.3,v,t => (1-exp(-t/.001)) *
-    (sin(tau*475*t)+.67*sin(tau*743*t)+.8*noise())*exp(-t/.019))
-
-  // Root, passing note, keys, melody (offset within bar and pitch).
-  const bars = [
-    [38,42,[53,60,64,69],[[.56,76],[1,77],[1.56,81],[2.56,76],[3,72]]],
-    [31,35,[53,59,64,69],[[.56,71],[1.56,74],[2,76],[3.56,74]]],
-    [36,35,[52,59,62,67],[[0,72],[1.56,67],[2.56,69]]],
-    [33,37,[55,61,65,69],[[2,69],[2.56,72],[3,73]]],
-    [38,42,[53,60,64,69],[[0,74],[.56,76],[1,77],[2.56,81],[3,84]]],
-    [31,35,[53,59,64,67],[[.56,83],[1,79],[1.56,76],[2.56,74]]],
-    [36,35,[52,57,62,67],[[0,72],[1.56,76],[3,67]]],
-    [36,40,[52,59,62,67],[[3.56,72]]],
-    [41,40,[57,60,64,67],[[0,76],[1.56,79],[2,81],[3.56,76]]],
-    [40,39,[55,59,62,67],[[1,74],[1.56,71],[2.56,67]]],
-    [38,37,[53,60,64,69],[[.56,69],[1,72],[1.56,76],[2.56,74],[3.56,72]]],
-    [33,37,[55,61,64,69],[[0,73],[2,69]]],
-    [38,42,[53,60,64,69],[[.56,76],[1,77],[1.56,81],[2.56,76],[3,72]]],
-    [31,35,[53,59,64,67],[[.56,71],[1.56,74],[2,76],[2.56,79],[3.56,74]]],
-    [36,35,[52,59,62,67],[[0,72],[2,67],[2.56,64]]],
-    [33,37,[55,61,65,69],[[2.56,69],[3,73],[3.56,74]]]
-  ]
-  bars.forEach(([root,pickup,chord,melody],i) => {
-    const at = i*4
-    bass(at,root,1.27,.53)
-    bass(at+1.56,root+7,.37,.28)
-    bass(at+2,root+12,.83,.34)
-    bass(at+3.04,pickup,.77,.32)
-    const comp = i%2 ? [[.04,1.1,.13],[1.56,1.5,.148],[3.56,.43,.09]] :
-      [[.03,1.9,.15],[2.56,1.24,.126]]
-    for (const [off,len,v] of comp)
-      chord.forEach((n,k) => keys(at+off+k*.015,n,len,v*(1+.07*noise())))
-    for (const [off,n] of melody) lead(at+off+.013,n,(off%1?.263:.313)+noise()*.018)
-    kick(at,.36)
-    kick(at+2.56,.23)
-    for(let j=0;j<4;j++) {
-      brush(at+j+.016,.036,.04)
-      brush(at+j+.566,.059,j===3?.053:.030)
-    }
-    rim(at+1.023,.092)
-    rim(at+3.018,.112)
-    if(i%4===3) brush(at+3.28,.062,.1)
+  const metal = (p,v,decay) => {
+    let lp = 0, hp = 0
+    note(p,4,v,t => {
+      lp += .72*(noise()-lp)
+      hp += .52*(lp-hp)
+      return (lp-hp)*(1-exp(-t/.0013))*exp(-t/decay)
+    })
+  }
+  const tick = (p,f,v) => note(p,1.4,v,t => {
+    const a = tau*f*t
+    return (1-exp(-t/.0015))*(sin(a)+.58*sin(1.74*a)+.85*noise())*exp(-t/.016)
   })
-  room(song,.103,true)
-  save('music',song,.059,.53,true)
+
+  // Short, dark pulse with octave reinforcement for smaller phone speakers.
+  const pulse = (p,n,d,v) => note(p,d,v,t => {
+    const a = tau*hz(n)*t*(1+.024*exp(-t/.018))
+    const cut = exp(-t/.062)
+    return (1-exp(-t/.004))*release(t,d,.031)*exp(-t/.33) *
+      tanh(1.05*sin(a) + .73*sin(2*a) + .36*sin(3*a) + cut*(.26*sin(4*a)+.15*sin(6*a)))
+  })
+  // Three slightly detuned parts play a spiccato figure with a soft bow transient.
+  const bow = (p,n,d,v) => {
+    const speed = hz(n)*tau
+    note(p,d,v,t => {
+      const a = speed*t
+      const edge = exp(-t/.094)
+      const core = sin(a)+.52*sin(a*1.005)+.46*sin(a*.994)
+      return (1-exp(-t/.011))*release(t,d,.046)*exp(-t/.16) *
+        (core + .79*sin(2.002*a) + .5*sin(2.99*a) +
+        edge*(.42*sin(4.01*a)+.35*sin(5*a)+.22*sin(6.97*a)+.13*noise()))
+    })
+  }
+  // Wide-brass motif with a quieter answering echo and a short pitch scoop.
+  const call = (p,n,d,v) => {
+    for (const [delay,gain] of [[0,v],[3,v*.18],[6,v*.062]]) {
+      const speed = tau*hz(n)
+      note(p+delay,d+.6,gain,t => {
+        const a = speed*t*(1-.018*exp(-t/.022)) + .065*sin(tau*5.2*t)
+        const color = .32+.55*exp(-t/.16)
+        return (1-exp(-t/.017))*release(t,d+.6,.118)*exp(-t/1.18) *
+          (sin(a) + .48*sin(1.004*a) + .41*sin(.993*a)
+          + color*(.91*sin(2*a) + .64*sin(3.006*a) + .48*sin(3.984*a) + .3*sin(5*a)))
+      })
+    }
+  }
+  const swell = (p,d) => {
+    let low = 0
+    note(p,d,.14,t => {
+      const x = t/(d*step)
+      low += (.08+x*.39)*(noise()-low)
+      return x*x*(low+.19*sin(tau*t*(185+128*x*x)))
+    })
+  }
+
+  // A minor. The dominant uses G sharp. The upper neighbor B keeps the tonic open.
+  const chords = {
+    a:[33,57,60,64,71], f:[29,57,60,65,72], c:[36,55,60,64,67],
+    g:[31,55,59,62,69], d:[38,57,62,65,69], e:[28,56,59,64,71]
+  }
+  const sequence = 'aafe' + 'afcgdfae' + 'afde' + 'afcgfdae' + 'fade'
+  const theme = [
+    [[0,64,4],[6,69,3],[10,71,2],[12,72,4]],
+    [[0,69,6],[8,65,3],[12,64,3]],
+    [[0,67,6],[7,64,2],[10,67,2],[12,72,4]],
+    [[0,71,6],[8,67,3],[12,62,3]],
+    [[0,65,5],[6,69,3],[10,72,2],[12,74,4]],
+    [[0,72,6],[8,69,4],[14,65,2]],
+    [[0,64,4],[6,60,3],[10,64,2],[12,69,4]],
+    [[0,68,6],[8,71,3],[12,68,2]]
+  ]
+  for (const [bar,key] of [...sequence].entries()) {
+    const at = bar*16
+    const [root,...strings] = chords[key]
+    const bridge = bar>=12 && bar<16
+    const full = bar>=16 && bar<24
+    const cadence = [3,11,15,23,27].includes(bar)
+    const cut = bar===15 || bar===27
+    const accents = bar%2 ? [0,3,6,10,12,14] : [0,3,6,8,11,14]
+    const pattern = bar%2 ? [0,2,1,3,0,1,2,1,0,2,1,3,2,1,2,3] :
+      [0,1,2,3,1,2,0,2,3,2,1,0,1,2,1,2]
+    for (let s=0;s<16;s++) {
+      if (cut && s>=14) break
+      const p = at+s
+      const accent = accents.includes(s)
+      if (!bridge || s%2===0 || bar>=14) {
+        const pitch = strings[pattern[s]]
+        bow(p+.015,pitch,accent?1.85:1.28,(accent ? .139 : .082)*(1+.06*noise()))
+        if (accent) bow(p+.05,pitch-12,1.93,.102)
+      }
+      if (s%2===0) {
+        tick(p,s%4===0?1240:879,bridge ? .091 : .039)
+        metal(p+.032,s%4===0 ? .133 : .204,s===14 ? .062 : .027)
+      } else if (full || cadence) metal(p+.057,.099,.018)
+      if (accent && (!bridge || s===0 || s===8 || bar===15)) {
+        pulse(p,root+(s===11 || s===10?12:0),s===0 || s===8?2.8:1.79,s%8===0 ? .58 : .46)
+      }
+      const kicks = bridge ? [0,8] : full ? [0,4,8,12] : bar%2 ? [0,6,10,14] : [0,3,8,11]
+      if (kicks.includes(s)) hit(p,.85)
+      if (s===4 || s===12) snare(p+.036,bridge ? .16 : .39)
+      if (cadence && s>=8 && s!==12 && (s%2===0 || cut)) snare(p,.064+(s-8)*.032)
+    }
+    if ([0,4,12,16,24].includes(bar)) metal(at,.42,.19)
+    if (cadence) swell(at-8,cut?21.8:23.9)
+    if ((bar>=4 && bar<12) || full) {
+      for (const [off,n,d] of theme[bar-(full?16:4)]) {
+        call(at+off,n,d,.176)
+        if (full) call(at+off,n-12,d,.116)
+      }
+    } else if (bridge) {
+      call(at+2,strings[2]-12,11,.117)
+      call(at+6,strings[3],7,.089)
+    } else {
+      call(at,strings[2]-12,3,.143)
+      call(at+6,strings[1]-12,2,.132)
+      if (bar>=24) call(at+10,[69,72,74,71][bar-24],3,.141)
+    }
+  }
+  room(song,.095,true)
+  // Round coincident drum peaks without attenuating the following notes.
+  for (let i=0;i<song.length;i++) song[i] = tanh(song[i]*.81)
+  save('music',song,.071,.43,true)
 }
 
 gavel()

@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.zIndex
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 enum class BidKey { Raise, Lower, Bid, Sell }
 
@@ -48,6 +49,7 @@ val LocalBidShortcuts = staticCompositionLocalOf<BidShortcuts?> { null }
 @Composable
 fun Play(s: MuzayedeState, game: Game, vm: ArenaController) {
     val ui = LocalCopy.current
+    val soundPanel = LocalSoundPanel.current
     val series = s.session?.series
     val match = s.session?.match ?: return
     val index = match.visibleIndex
@@ -83,10 +85,13 @@ fun Play(s: MuzayedeState, game: Game, vm: ArenaController) {
         delay(if (automatic) 1000 else 155)
         flight.animateTo(1f, tween(660, easing=FastOutSlowInEasing))
         delay(130)
+        // Land this item only once. Don't reveal the next item behind the sound controls.
+        snapshotFlow { soundPanel.value }.first { !it }
         vm.arrived(match)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 890.dp
+        val compactTitle = series != null && maxWidth < 420.dp
         val lotHeight = if (wide) (maxHeight * .28f).coerceIn(142.dp, 234.dp) else 108.dp
         Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled=!moving).padding(horizontal=if (wide) 30.dp else 14.dp),
             horizontalAlignment=Alignment.CenterHorizontally) {
@@ -101,9 +106,19 @@ fun Play(s: MuzayedeState, game: Game, vm: ArenaController) {
                             "   •   " + ui(R.string.item_number, count, total)
                         else -> ui(R.string.series_number, series.rounds.size + 1, count, total)
                     }, Gold)
-                    Text(game.category,color=Paper,fontWeight=FontWeight.Bold,fontSize=if (wide) 24.sp else 17.sp,lineHeight=if (wide) 29.sp else 21.sp)
+                    if (!compactTitle) Text(game.category,color=Paper,fontWeight=FontWeight.Bold,
+                        fontSize=if (wide) 24.sp else 17.sp,lineHeight=if (wide) 29.sp else 21.sp)
                 }
-                if (series != null && !moving) TinyButton(Glyph.Cup,ui(R.string.end_series),Gold) { end = true }
+                if (series != null) {
+                    TinyButton(Glyph.Cup, ui(R.string.end_series), Gold, enabled = !moving) { end = true }
+                    Spacer(Modifier.width(6.dp))
+                }
+                SoundButton(s.options)
+            }
+            if (compactTitle) {
+                Gap(6)
+                Text(game.category, Modifier.fillMaxWidth(), color=Paper, fontWeight=FontWeight.Bold,
+                    fontSize=17.sp, lineHeight=21.sp, textAlign=TextAlign.Center)
             }
             Gap(if (wide) 20 else 11)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -305,7 +320,7 @@ private fun AuctionControls(game: Game, vm: ArenaController) {
     val leader=game.leader
     var amount by rememberSaveable(game.revision) { mutableIntStateOf(game.minimum) }
     val keys = LocalBidShortcuts.current
-    if (keys != null) DisposableEffect(game, keys) {
+    if (keys != null && !LocalSoundPanel.current.value) DisposableEffect(game, keys) {
         val command: (BidKey) -> Unit = { key ->
             when (key) {
                 BidKey.Raise -> if (game.canBid && amount < game.balances[current]) amount++

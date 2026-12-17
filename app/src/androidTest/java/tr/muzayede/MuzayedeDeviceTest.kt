@@ -82,6 +82,51 @@ class MuzayedeDeviceTest {
         waitHome()
     }
 
+    @Test fun soundPanelPreservesPendingAmountAndLiveTournamentBid() {
+        waitHome()
+        tap("Yeni Turnuva")
+        button("Turu Başlat")
+        tap("Turu Başlat")
+        button("Teklif Ver")
+        repeat(2) { compose.onNodeWithContentDescription("Teklif artır").performScrollTo().performClick() }
+        fun icon(label: String) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithContentDescription(label).performClick()
+        }
+        icon("Ses ayarları")
+        button("Müzik").assertIsOn().performClick()
+        button("Müzik").assertIsOff()
+        button("Ses efektleri").assertIsOn()
+        button("Tüm sesleri kapat").performClick()
+        button("Tüm sesleri aç").performClick()
+        button("Müzik").assertIsOff()
+        button("Ses efektleri").assertIsOn()
+        icon("Kapat")
+        tap("Teklif Ver")
+        button("SAT")
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val session = MuzayedeStore(context).use { requireNotNull(it.restore()) }
+        assertEquals(3, session.match!!.game.high)
+        assertNotNull(session.series)
+        icon("Ses ayarları")
+        button("Müzik").assertIsOff()
+        button("Ses efektleri").performClick()
+        icon("Kapat")
+        button("SAT")
+        compose.activityRule.scenario.recreate()
+        button("SAT")
+        icon("Ses ayarları")
+        button("Müzik").assertIsOff()
+        button("Ses efektleri").assertIsOff()
+        assertEquals(session, MuzayedeStore(context).use { it.restore() })
+        icon("Kapat")
+        icon("Turnuvayı sonlandır")
+        button("Sonlandır").performClick()
+        waitText("Turnuva sonucu")
+    }
+
     @Test fun changingLanguageSwitchesCatalogAndOfflineResults() {
         waitHome()
         tap("Ayarlar")

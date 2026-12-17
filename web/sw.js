@@ -1,9 +1,9 @@
 // Keep the page, rules, catalog fingerprints and model together. A new worker
 // takes over after the last game window using the previous revision has closed.
 const prefix = 'muzayede-' + self.registration.scope + '-'
-const cacheName = prefix + '1.3.0'
+const cacheName = prefix + '1.3.1'
 const assets = [
-  './', './index.html', './manifest.webmanifest', './style.css',
+  './', './index.html', './manifest.webmanifest', './style.css', './privacy.html',
   './engine.js', './art.js', './app.js', './judge.bin',
   './gavel.wav', './victory.wav', './music.wav',
   './categories.json', './categories_en.json',

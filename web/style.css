@@ -81,6 +81,7 @@ label input,label textarea { display:block; color:var(--paper); margin-top:7px; 
 .row,.between,header,.between:first-child { display:flex; align-items:center; gap:10px }
 .between,.between:first-child { justify-content:space-between }
 .between button { width:auto }
+.between .round { width:46px }
 header { gap:12px }
 header>:nth-child(2) { flex:1 }
 header small { margin-bottom:2px }
@@ -122,8 +123,11 @@ footer .icon { color:var(--mist); width:25px; height:25px }
 .rules ol { padding-left:42px }
 .rules li::marker { font-weight:850; color:var(--gold) }
 .rules li,.feedback li { padding-left:4px; line-height:1.55 }
-.settings .between { margin-top:6px; border-top:1px solid var(--edge); padding-top:14px }
-.settings .between button { min-width:105px }
+.settings .between,#quickAudio .between { margin-top:6px; border-top:1px solid var(--edge); padding-top:14px }
+.settings .between button,#quickAudio .between button { min-width:105px }
+#quickAudio { min-height:min-content }
+dialog:has(#quickAudio) { max-width:370px }
+.play header,.result header { gap:8px }
 .round-count { --accent:var(--gold); --button:#393041; border-bottom:1px solid var(--edge); padding-bottom:12px }
 .round-count label { color:var(--paper); font-size:1rem }
 .round-count em { color:var(--mist) }
@@ -231,6 +235,9 @@ tr>:not(:first-child) { text-align:right; font-weight:750 }
   .controls .panel { gap:7px }
 }
 @media (max-width:360px) {
+  .play header,.result header { gap:6px }
+  header .round { width:44px; height:44px; min-height:44px }
+  .play header small { font-size:.69rem; letter-spacing:.04em }
   .home { padding-left:0; padding-right:0 }
   .panel,.controls .panel,.player { padding:10px }
   button { padding:10px 7px; font-size:.91rem }

@@ -111,12 +111,20 @@ function toggleAudio(which) {
   if (!db.music && !db.sound) db.beforeMute=previous
   persist()
   syncAudio(true)
-  if(view==='settings') settings()
-  else home(false)
+  if (modal.open && $('#quickAudio')) {
+    // Keep the game DOM and transfer token intact, including unsubmitted bids.
+    $('#quickAudio').innerHTML=audioControls(true)
+    $('#quickAudio [data-act="'+which+'"]').focus({preventScroll:true})
+    $('header [data-act="soundPanel"]').innerHTML=icon(db.music||db.sound?'Sound':'Mute')
+  } else if(view==='settings') settings()
+  else if(view==='home') home(false)
 }
 const btn = (action,label,mark='',cls='',attrs='') =>
   `<button type="button" class="${cls}" data-act="${action}" ${attrs}>${mark?icon(mark):''}${label}</button>`
 const roundBtn = (action,label,mark) => btn(action,'',mark,'round',`aria-label="${label}" title="${label}"`)
+const soundTitle=()=>t('Ses ayarları','Sound settings')
+const soundButton=()=>btn('soundPanel','',db.music||db.sound?'Sound':'Mute','round',
+  `aria-label="${soundTitle()}" title="${soundTitle()}" aria-haspopup="dialog" aria-controls="dialog"`)
 const head = (title,tail='',over='',action='back') => `<header>
   ${roundBtn(action,t('Geri','Back'),'Back')}
   <div>${over?`<small class="gold">${over}</small>`:''}<h1>${title}</h1></div>${tail}</header>`
@@ -168,15 +176,27 @@ function install() {
     <p>${t('İlk kez ana ekrandan açarken internete bağlı ol. Ayarlar’da çevrimdışı durumunu kontrol edebilirsin. Tarayıcı ve ana ekrandaki oyunun kayıtları ayrı olabilir.',
       'Stay online the first time you launch from the Home Screen. Check offline readiness in Settings. The browser and Home Screen app may keep separate saves.')}</p>`)
 }
-function settings() {
+function audioControls(quick=false) {
   const switchRow=(action,label,on)=>`<div class="between"><b>${label}</b>
     ${btn(action,on?t('Açık','On'):t('Kapalı','Off'),on?'Sound':'Mute',on?'active':'',
     `aria-label="${label}" aria-pressed="${on}"`)}</div>`
+  const audible=db.music||db.sound
+  return switchRow('music',t('Müzik','Music'),db.music)+
+    switchRow('effects',t('Ses efektleri','Sound effects'),db.sound)+
+    (quick?btn('sound',audible?t('Tüm sesleri kapat','Mute all'):t('Tüm sesleri aç','Unmute all'),
+      audible?'Mute':'Sound','primary'):'')
+}
+function quickAudio() {
+  dialog(soundTitle(),`<div id="quickAudio" class="stack">${audioControls(true)}</div>`)
+  modal.addEventListener('close',()=>{
+    if (!modal.open) modal.replaceChildren()
+  },{once:true})
+}
+function settings() {
   page('settings',`${head(t('Ayarlar','Settings'))}
     <section class="panel"><h2>${t('Oyun dili','Game language')}</h2>
       <div class="pair">${['Türkçe','English'].map((lang,i)=>btn('lang'+i,lang,'',db.lang===['tr','en'][i]?'active':'')).join('')}</div>
-      ${switchRow('music',t('Müzik','Music'),db.music)}
-      ${switchRow('effects',t('Ses efektleri','Sound effects'),db.sound)}
+      ${audioControls()}
     </section>
     <section class="panel"><h2>${t('Çevrimdışı oyun','Offline play')}</h2>
     <b id="status"></b>
@@ -184,6 +204,7 @@ function settings() {
       'A trained judge scores preset categories on your device. Custom lists use local word rules. Names, bids and remaining points never affect the verdict.')}</p>
     <p>${t('Geçmiş bu cihazda kalır. Site verilerini temizlersen kayıtlar silinir.',
       'History stays on this device. Clearing site data removes your saves.')}</p>
+    <p><a href="./privacy.html" style="color:var(--gold)">${t('Gizlilik','Privacy')}</a></p>
     ${standalone?'':btn('install',t('Ana ekrana ekle','Add to Home Screen'),'Install')}</section>`, view!=='settings')
   status()
 }
@@ -241,7 +262,7 @@ function setup(tournament,continuing=false) {
   }
   draft={tournament,continuing,preset:Math.max(0,first),manual:false}
   const title=a?roundLabel(a,a.ids.length+1):tournament?t('Yeni turnuva','New tournament'):t('Yeni oyun','New game')
-  page('setup',`${head(title)}
+  page('setup',`${head(title,soundButton())}
     <section class="panel"><h2>${t('Oyuncular','Players')}</h2>
       <div class="pair">${sides(i=>`<div class="p${i}">${field('player'+i,`<i class="dot"></i>${t('Oyuncu','Player')} ${i+1}`,a?a.names[i]:t('Oyuncu ','Player ')+(i+1),
       'maxlength="24" autocomplete="off" '+(a?'readonly':''))}</div>`)}</div>
@@ -389,7 +410,7 @@ function play(animate=true) {
     </div>`
   }
   const item=pool[seen]
-  page('play',`${head(escape(g.category),a.tournament?roundBtn('end',t('Turnuvayı bitir','End tournament'),'Cup'):'',
+  page('play',`${head(escape(g.category),(a.tournament?roundBtn('end',t('Turnuvayı bitir','End tournament'),'Cup'):'')+soundButton(),
     (a.tournament?roundLabel(a,a.ids.length+1)+' · ':'')+t('Ürün ','Item ')+(seen+1)+' / '+pool.length)}
     ${progress(seen+1,pool.length,'gold')}
     <div class="arena">
@@ -499,7 +520,7 @@ function result(round,from) {
   const delta=Math.abs(scores[0]-scores[1])
   const name=i=>escape(names[i])
   const summary=side<0?t('Berabere!','It’s a tie!'):name(side)+t(' kazandı!',' wins!')
-  page('result',`${head(t('Tur sonucu','Round results'),roundBtn('share',t('Sonucu paylaş','Share results'),'Share'),
+  page('result',`${head(t('Tur sonucu','Round results'),roundBtn('share',t('Sonucu paylaş','Share results'),'Share')+soundButton(),
     from==='live'?roundLabel(db.active,db.active.ids.length):'')}
     <div class="results">
       <section class="victory">
@@ -578,7 +599,7 @@ function board(series,celebration=false) {
   const tied=live&&canBreakTie(series)
   const list=rounds(series), s=wins(series), side=winner(s)
   const title=live&&!tied?t('Puan durumu','Standings'):t('Turnuva sonucu','Tournament results')
-  page('board',`${head(title,'',roundLabel(series,list.length))}
+  page('board',`${head(title,soundButton(),roundLabel(series,list.length))}
     <section class="victory">${stage(true)}
       <h2>${side<0?t('Seri berabere','Tied series'):live?escape(series.names[side])+t(' önde',' leads'):t('Şampiyon ','Champion · ')+escape(series.names[side])}</h2></section>
     <div class="pair">${sides(i=>`<section class="panel p${i}"><h2 class="accent">${escape(series.names[i])}</h2>
@@ -639,6 +660,7 @@ function dispatch(action) {
     case 'rules': return rules()
     case 'settings': return settings()
     case 'install': return install()
+    case 'soundPanel': return quickAudio()
     case 'sound': case 'music': case 'effects': return toggleAudio(action)
     case 'lang0': case 'lang1':
       db.lang=action==='lang0'?'tr':'en'

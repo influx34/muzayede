@@ -107,6 +107,8 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
         AdaptiveScreen { wide ->
             Header(if(s.archived || s.fromBoard) ui(R.string.round_result) else ui(R.string.grand_final),vm::back) {
                 TinyButton(Glyph.Share,ui(R.string.share),onClick=::share)
+                Spacer(Modifier.width(6.dp))
+                SoundButton(s.options)
             }
             val podium: @Composable () -> Unit = {
                 if (series != null && series.roundLimit > 0) {
@@ -204,7 +206,9 @@ fun Tournament(s: MuzayedeState, series: Series, vm: ArenaController) {
     var confirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Screen {
-            Header(if(summary) ui(R.string.series_result) else ui(R.string.standings),vm::back)
+            Header(if(summary) ui(R.string.series_result) else ui(R.string.standings),vm::back) {
+                SoundButton(s.options)
+            }
             if(summary) {
                 MuzayedeArt(Modifier.height(119.dp).fillMaxWidth(),trophy=true)
                 Text(when {

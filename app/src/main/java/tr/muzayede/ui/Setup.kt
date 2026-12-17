@@ -5,6 +5,7 @@ import tr.muzayede.R
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -121,7 +126,7 @@ fun SetupScreen(s: MuzayedeState, vm: ArenaController) {
             cfg.continuing -> ui(R.string.new_round)
             cfg.tournament -> ui(R.string.new_series)
             else -> ui(R.string.new_match)
-        }, vm::back)
+        }, vm::back) { SoundButton(s.options) }
         val players: @Composable () -> Unit = {
             if (!cfg.continuing) {
                 Caption(ui(R.string.players), modifier=Modifier.fillMaxWidth())
@@ -265,8 +270,6 @@ fun Settings(s: MuzayedeState, vm: ArenaController) {
 @Composable
 private fun SettingsForm(options: Options, vm: ArenaController, language: String, choose: (String) -> Unit) {
     val ui = LocalCopy.current
-    val audio = options.audio && !options.muted
-    val music = options.music && !options.muted
     var endpoint by rememberSaveable { mutableStateOf(options.endpoint) }
     val validAddress = Moderator.validEndpoint(endpoint.trim())
     Screen {
@@ -283,15 +286,7 @@ private fun SettingsForm(options: Options, vm: ArenaController, language: String
         Gap(8)
         Hint(ui(R.string.language_note), Modifier.fillMaxWidth())
         Gap(16)
-        BoxCard {
-            AudioSwitch(ui(R.string.music), Glyph.Music, music) {
-                vm.updateSound(options.copy(music = it, audio = audio, muted = false))
-            }
-            HorizontalDivider(color = Edge)
-            AudioSwitch(ui(R.string.sound_effects), Glyph.Sound, audio) {
-                vm.updateSound(options.copy(audio = it, music = music, muted = false))
-            }
-        }
+        BoxCard { SoundSwitches(options, vm) }
         Label(ui(R.string.offline_mode))
         Hint(ui(R.string.offline_summary), Modifier.fillMaxWidth())
         Label(ui(R.string.moderator))
@@ -310,6 +305,48 @@ private fun SettingsForm(options: Options, vm: ArenaController, language: String
         }
         Gap(24)
         Caption("Müzayede   ·   " + tr.muzayede.BuildConfig.VERSION_NAME)
+    }
+}
+
+@Composable
+internal fun SoundPanel(options: Options, vm: ArenaController, close: () -> Unit) {
+    val ui = LocalCopy.current
+    val title = ui(R.string.sound_settings)
+    val focus = remember { FocusRequester() }
+    Box(Modifier.fillMaxSize().background(Ink.copy(.80f)),
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { close() } })
+        BoxCard(Modifier.padding(14.dp).widthIn(max = 380.dp).verticalScroll(rememberScrollState())
+            .semantics { paneTitle = title }.focusRequester(focus).focusGroup()
+            .pointerInput(Unit) { detectTapGestures { } }, border = Gold.copy(.4f)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), color = Paper, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 21.sp, lineHeight = 25.sp)
+                TinyButton(Glyph.Cross, ui(R.string.close), onClick = close)
+            }
+            Gap(8)
+            SoundSwitches(options, vm)
+            Gap(12)
+            Action(ui(if (options.audible) R.string.mute_all else R.string.unmute_all),
+                icon = if (options.audible) Glyph.Mute else Glyph.Sound) {
+                vm.updateSound(options.toggleMute())
+            }
+        }
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+@Composable
+private fun SoundSwitches(options: Options, vm: ArenaController) {
+    val ui = LocalCopy.current
+    val audio = options.audio && !options.muted
+    val music = options.music && !options.muted
+    AudioSwitch(ui(R.string.music), Glyph.Music, music) {
+        vm.updateSound(options.copy(music = it, audio = audio, muted = false))
+    }
+    HorizontalDivider(color = Edge)
+    AudioSwitch(ui(R.string.sound_effects), Glyph.Sound, audio) {
+        vm.updateSound(options.copy(audio = it, music = music, muted = false))
     }
 }
 
