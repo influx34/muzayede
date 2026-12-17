@@ -6,7 +6,7 @@
 
 Would you spend your last point on pancakes? If you do, your opponent gets to decide whether barbecue ribs belong on your breakfast menu.
 
-<a href="https://influx34.github.io/muzayede/"><img src="docs/play.svg" width="132" height="34" align="middle" alt="Play now"></a> &nbsp; <a href="https://github.com/influx34/muzayede/releases/latest"><img src="docs/download.svg" width="132" height="34" align="middle" alt="Download"></a> &nbsp; [Balance report](docs/balance.md) · [Judge audit](docs/wildcards.md)
+<a href="https://influx34.github.io/muzayede/"><img src="docs/play.svg" width="132" height="34" align="middle" alt="Play"></a> &nbsp; [Download](https://github.com/influx34/muzayede/releases/latest) &nbsp; · &nbsp; [Balance report](docs/balance.md) · [Judge audit](docs/wildcards.md)
 
 <br clear="right">
 
@@ -20,7 +20,7 @@ Would you spend your last point on pancakes? If you do, your opponent gets to de
 
 | Platform | Get the game |
 | --- | --- |
-| iPhone and modern browsers | [Play now](https://influx34.github.io/muzayede/) · [Add to Home Screen](web/README.md) |
+| iPhone and modern browsers | [Play](https://influx34.github.io/muzayede/) · [Add to Home Screen](web/README.md) |
 | Windows x64 | [Installer](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Windows-x64.exe) · [Controls](desktop/README.md) |
 | macOS | [Apple silicon](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-macOS-arm64.dmg) · [Intel](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-macOS-x64.dmg) |
 | Android 8.0+ | [Signed debug APK](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk) |
