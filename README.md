@@ -2,11 +2,11 @@
 
 # Müzayede
 
-**Two players. One phone. Ten hidden items.**
+**Two players. One screen. Ten hidden items.**
 
 Would you spend your last point on pancakes? If you do, your opponent gets to decide whether barbecue ribs belong on your breakfast menu.
 
-<a href="https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk"><img src="docs/download.svg" width="132" height="34" align="middle" alt="Download"></a> &nbsp; Android 8.0+ &nbsp; · &nbsp; [Release notes](https://github.com/influx34/muzayede/releases/latest) &nbsp; · &nbsp; [Balance report](docs/balance.md)
+<a href="https://influx34.github.io/muzayede/"><img src="docs/play.svg" width="132" height="34" align="middle" alt="Play now"></a> &nbsp; <a href="https://github.com/influx34/muzayede/releases/latest"><img src="docs/download.svg" width="132" height="34" align="middle" alt="Download"></a> &nbsp; [Balance report](docs/balance.md) · [Judge audit](docs/wildcards.md)
 
 <br clear="right">
 
@@ -15,6 +15,21 @@ Would you spend your last point on pancakes? If you do, your opponent gets to de
   <img src="docs/auction.png" width="31%" alt="A breakfast auction with a live bid and two lineups">
   <img src="docs/results.png" width="31%" alt="The on-device judge compares two breakfast menus across four criteria">
 </p>
+
+## Choose your screen
+
+| Platform | Get the game |
+| --- | --- |
+| iPhone and modern browsers | [Play now](https://influx34.github.io/muzayede/) · [Add to Home Screen](web/README.md) |
+| Windows x64 | [Installer](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Windows-x64.exe) · [Controls](desktop/README.md) |
+| macOS | [Apple silicon](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-macOS-arm64.dmg) · [Intel](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-macOS-x64.dmg) |
+| Android 8.0+ | [Signed debug APK](https://github.com/influx34/muzayede/releases/latest/download/Muzayede-Android-debug.apk) |
+
+Desktop builds bundle their Java runtime. These builds have no publisher certificate or Apple notarization. The [release page](https://github.com/influx34/muzayede/releases/latest) has checksums for all packages.
+
+On iPhone, open the game in Safari, select **Share → Add to Home Screen** and open it once from the new icon while online. Check **Settings** for offline readiness. Saves stay on the device and in the app or browser you used.
+
+![The desktop auction with keyboard controls and side-by-side player cards](docs/desktop.png)
 
 ## Play a round
 
@@ -31,26 +46,32 @@ In **New tournament**, each round win adds one point to the series. Draws award 
 
 **Settings → Game language** switches the interface and the active catalog together. Each of the two catalogs contains 105 categories with 32 entries each, for a total of 6,720 entries. Search, browse or roll for a random category. You can also write a custom list.
 
-Each draw favors items that did not appear the last time you played that category. Once the first item appears, the entire pool is fixed. Changing languages keeps saved rounds intact.
+The game checks multi-slot preset pools for individual picks that would force a defeat, then shuffles the entire pool. Every position is open to every kind of pick. See [how small rounds work](docs/balance.md#small-pools). Each draw favors items that did not appear the last time you played that category. Once the first item appears, the entire pool is fixed. Changing languages keeps saved rounds intact.
 
 The **on-device judge** scores all 210 built-in categories without an internet connection. Its [66 KiB scoring model](training/README.md) learned from 200,000 simulated lineups. It predicts points for each criterion from the picks and the mix of roles they fill. Bids, budgets, player names and prior wins never enter the model.
 
 Everyone plays with the same built-in judge. Feedback uses local phrases tied to the category and strongest pick. Custom lists use a separate word game based on shared sounds, vocabulary and initials. Saved results retain their original scores.
 
-The [optional generator](moderator/README.md) can fill an empty custom list through a server you configure. It receives only the category title, language and requested item count. All judging stays on your device. No provider key ships in the app.
+On Android and desktop, the [optional generator](moderator/README.md) can fill an empty custom list through a server you configure. It receives only the category title, language and requested item count. All judging stays on your device. No provider key ships in the app.
 
 ## Install and save
 
 Download the signed debug APK above and open it on Android 8.0 or later. If Android requests permission to install from the downloading app, you can turn that permission off again after installation. The release page includes the SHA-256 digest.
 
-The game requires no account. SQLite stores the active match, hidden pool, bids, transfer progress and history on the device. DataStore saves language, sound and the optional server address. Leaving that address empty keeps gameplay offline. Clearing app data removes local saves.
+The game requires no account. On Android, SQLite stores the active match, hidden pool, bids, transfer progress and history on the device. Android DataStore saves language, sound and the optional server address. Leaving that address empty keeps gameplay offline. Clearing app data removes local saves.
 
 ## Build and test
+
+The Kotlin Multiplatform module shares the auction engine, pool checks, catalogs and scoring logic between the JVM and JavaScript clients. The mobile web app uses a lightweight HTML interface. Android and desktop compile the same Compose screens.
 
 Open the repository root in Android Studio, or use JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in a local `local.properties`.
 
 ```sh
-./gradlew testDebugUnitTest assembleDebug lintDebug
+./gradlew :shared:jvmTest :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+./gradlew :desktop:test :desktop:run
+./gradlew :shared:compileProductionExecutableKotlinJs
+node scripts/web.mjs
+node scripts/web-test.mjs
 ./gradlew connectedDebugAndroidTest
 node moderator/server.test.mjs
 ```
@@ -61,12 +82,14 @@ The [balance check](docs/balance.md) runs 20,000 five-round tournaments using th
 
 ### Project layout
 
-| Directory under `app/src/main` | Responsibility |
+| Module | Responsibility |
 | --- | --- |
-| [engine](app/src/main/java/tr/muzayede/engine) | Pure Kotlin auction rules, immutable game state and tournaments |
+| [engine](shared/src/commonMain/kotlin/tr/muzayede/engine) | Pure Kotlin auction rules, immutable game state and tournaments |
+| [desktop](desktop) | Desktop host, storage, audio and packaging |
+| [web](web) | Installable offline web client |
 | [ui](app/src/main/java/tr/muzayede/ui) | Jetpack Compose, Material 3, animation and a ViewModel exposing StateFlow |
 | [data](app/src/main/java/tr/muzayede/data) | SQLite transactions and DataStore preferences |
-| [judge](app/src/main/java/tr/muzayede/judge) | Draw logic, offline scoring and the HTTPS client |
+| [judge](shared/src/commonMain/kotlin/tr/muzayede/judge) | Pool generation, offline judge and model reader |
 | [assets](app/src/main/assets) | Built-in catalogs and weighted criteria |
 
 ### Release signing
