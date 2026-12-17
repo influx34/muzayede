@@ -1,7 +1,8 @@
 package tr.muzayede.judge
 
 import kotlinx.coroutines.CancellationException
-import java.net.URI
+import tr.muzayede.generator
+import tr.muzayede.validHttpsEndpoint
 import kotlin.random.Random
 
 /**
@@ -16,17 +17,14 @@ class Moderator(
 ) {
     constructor(endpoint: String, language: String = "tr", model: LineupModel? = null) : this(
         endpoint.trim().trimEnd('/').takeIf { it.isNotEmpty() && validEndpoint(it) }
-            ?.let { HttpsAIService(it) },
+            ?.let { generator(it) },
         language = language, model = model
     )
 
     companion object {
         fun validEndpoint(value: String): Boolean {
             if (value.isBlank()) return true
-            val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
-            return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() &&
-                uri.userInfo == null && uri.query == null && uri.fragment == null &&
-                (uri.port == -1 || uri.port in 1..65535)
+            return validHttpsEndpoint(value)
         }
     }
 
@@ -63,7 +61,12 @@ class Moderator(
             return Plan(category, draw(category.groups, count, used, lang), false)
         }
 
-        if (preset != null) return Plan(preset, draw(preset.groups, count, used, lang), false)
+        if (preset != null) {
+            val scorer = if (count >= 4) model?.scorer(preset) else null
+            val pool = if (scorer == null) draw(preset.groups, count, used, lang)
+            else FairDraw.choose(preset, count, used, scorer, random) { draw(preset.groups, count, used, lang) }
+            return Plan(preset, pool, false)
+        }
         val online = tryAI {
             // Request extra choices when helpful without sharing the previous pool.
             val requested = maxOf(4, count + if (used.isEmpty()) 0 else 8)

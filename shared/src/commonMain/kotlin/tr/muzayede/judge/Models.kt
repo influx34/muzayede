@@ -3,7 +3,7 @@ package tr.muzayede.judge
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
-import java.util.Locale
+import tr.muzayede.localizedLowercase
 
 @Serializable
 data class Criterion(val name: String, val weight: Int)
@@ -50,13 +50,12 @@ fun interface AIService {
     suspend fun plan(request: PoolRequest): PoolResponse
 }
 
-private val tr = Locale("tr", "TR")
 private val whitespace = Regex("\\s+")
-internal fun String.clean() = trim().replace(whitespace, " ")
-internal fun String.key(language: String = "tr") = clean().lowercase(if (language == "en") Locale.ENGLISH else tr)
-internal fun String.validLabel(max: Int) =
+fun String.clean() = trim().replace(whitespace, " ")
+fun String.key(language: String = "tr") = clean().localizedLowercase(language)
+fun String.validLabel(max: Int) =
     isNotBlank() && length <= max && none { it.isISOControl() || it in '\u202a'..'\u202e' }
 
-internal fun List<Criterion>.validCriteria(language: String = "tr") =
+fun List<Criterion>.validCriteria(language: String = "tr") =
     size == 4 && all { it.name.validLabel(64) && it.weight in 1..97 } &&
         distinctBy { it.name.key(language) }.size == 4 && sumOf { it.weight } == 100

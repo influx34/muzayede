@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -30,7 +29,6 @@ import tr.muzayede.engine.*
 import tr.muzayede.judge.*
 import java.util.Locale
 
-import android.content.Intent
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -80,12 +78,12 @@ private fun Scores(round: Round) {
 }
 
 @Composable
-fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
+fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
     val ui = LocalCopy.current
     val g = round.game
     val winner = round.winner
     val gap = kotlin.math.abs(round.scores[0]-round.scores[1])
-    val context = LocalContext.current
+    val shareText = rememberShare(ui)
     val canPlay = !s.archived && !s.fromBoard
     val series = s.board
     val title = if(winner == null) ui(R.string.tie_title) else ui(R.string.winner, g.names[winner])
@@ -104,35 +102,34 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
             }
             append(judge)
         }
-        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type="text/plain"
-            putExtra(Intent.EXTRA_TEXT,body)
-        }, ui(R.string.share)))
+        shareText(body)
     }
     Box(Modifier.fillMaxSize()) {
-        Screen {
+        AdaptiveScreen { wide ->
             Header(if(s.archived || s.fromBoard) ui(R.string.round_result) else ui(R.string.grand_final),vm::back) {
                 TinyButton(Glyph.Share,ui(R.string.share),onClick=::share)
             }
-            Text(g.category, color=Mist,fontSize=16.sp,textAlign=TextAlign.Center)
-            MuzayedeArt(Modifier.height(134.dp).fillMaxWidth(),trophy=true)
-            Text(title,color=Gold,fontSize=30.sp,lineHeight=34.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
-            Gap(4)
-            Text(if(gap>0) ui.quantity(R.plurals.margin, gap, gap) else ui(R.string.level_score),
-                color=Paper,fontWeight=FontWeight.Bold)
-            Gap(14)
-            Caption(judge, Lilac)
-            Gap(10)
-            Scores(round)
-            if(round.automatic>0) {
-                Gap(10)
-                val recipient = g.sales.last().player
-                Hint(ui.quantity(R.plurals.auto_summary, round.automatic, round.automatic, g.names[recipient]))
-            }
-            repeat(2) { i ->
-                val review=round.verdict.reviews[i]
+            val podium: @Composable () -> Unit = {
+                Text(g.category, color=Mist,fontSize=16.sp,textAlign=TextAlign.Center)
+                MuzayedeArt(Modifier.height(if (wide) 92.dp else 134.dp).fillMaxWidth(),trophy=true)
+                Text(title,color=Gold,fontSize=30.sp,lineHeight=34.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
+                Gap(4)
+                Text(if(gap>0) ui.quantity(R.plurals.margin, gap, gap) else ui(R.string.level_score),
+                    color=Paper,fontWeight=FontWeight.Bold)
                 Gap(14)
-                BoxCard(border=team(i).copy(.48f)) {
+                Caption(judge, Lilac)
+                Gap(10)
+                Scores(round)
+                if(round.automatic>0) {
+                    Gap(10)
+                    val recipient = g.sales.last().player
+                    Hint(ui.quantity(R.plurals.auto_summary, round.automatic, round.automatic, g.names[recipient]))
+                }
+            }
+            val card: @Composable (Int, Modifier) -> Unit = { i, modifier ->
+                val review=round.verdict.reviews[i]
+                if (!wide) Gap(14)
+                BoxCard(modifier, border=team(i).copy(.48f)) {
                     Text(g.names[i],color=team(i),fontSize=21.sp,fontWeight=FontWeight.Black)
                     Gap(9)
                     g.rosters[i].forEach { name ->
@@ -152,22 +149,39 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
                     Text(review.comment,color=Paper,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Medium)
                 }
             }
-            Gap(20)
-            when {
-                s.fromBoard -> Action(ui(R.string.standings), icon=Glyph.Cup,onClick=vm::back)
-                s.archived -> Action(ui(R.string.back_history),onClick=vm::back)
-                series != null -> {
-                    Action(ui(R.string.board_score, series.wins.joinToString(" – ")),icon=Glyph.Cup,onClick=vm::board)
-                    Gap(10)
-                    Action(if(s.session?.tieBreak == true) ui(R.string.tie_round) else ui(R.string.next_round),color=Paper,dark=true) {
-                        vm.setup(true,true)
+
+            val actions: @Composable () -> Unit = {
+                Gap(20)
+                when {
+                    s.fromBoard -> Action(ui(R.string.standings), icon=Glyph.Cup,onClick=vm::back)
+                    s.archived -> Action(ui(R.string.back_history),onClick=vm::back)
+                    series != null -> {
+                        Action(ui(R.string.board_score, series.wins.joinToString(" – ")),icon=Glyph.Cup,onClick=vm::board)
+                        Gap(10)
+                        Action(if(s.session?.tieBreak == true) ui(R.string.tie_round) else ui(R.string.next_round),color=Paper,dark=true) {
+                            vm.setup(true,true)
+                        }
+                    }
+                    canPlay -> {
+                        Action(ui(R.string.new_match),icon=Glyph.Play) { vm.setup(false) }
+                        Gap(10)
+                        Action(ui(R.string.main_menu),color=Paper,dark=true) { vm.open(Page.HOME) }
                     }
                 }
-                canPlay -> {
-                    Action(ui(R.string.new_match),icon=Glyph.Play) { vm.setup(false) }
-                    Gap(10)
-                    Action(ui(R.string.main_menu),color=Paper,dark=true) { vm.open(Page.HOME) }
+            }
+            if (wide) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                    card(0, Modifier.weight(1f))
+                    Column(Modifier.weight(1.36f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        podium()
+                        actions()
+                    }
+                    card(1, Modifier.weight(1f))
                 }
+            } else {
+                podium()
+                repeat(2) { card(it, Modifier) }
+                actions()
             }
         }
         if(canPlay || (!s.archived && s.session == null)) Confetti(Modifier.fillMaxSize())
@@ -175,7 +189,7 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
 }
 
 @Composable
-fun Tournament(s: MuzayedeState, series: Series, vm: MuzayedeViewModel) {
+fun Tournament(s: MuzayedeState, series: Series, vm: ArenaController) {
     val ui = LocalCopy.current
     val active = s.session?.series != null && !s.archived
     val champion = series.champion
@@ -239,7 +253,7 @@ fun Tournament(s: MuzayedeState, series: Series, vm: MuzayedeViewModel) {
 }
 
 @Composable
-fun History(s: MuzayedeState, vm: MuzayedeViewModel) {
+fun History(s: MuzayedeState, vm: ArenaController) {
     val ui = LocalCopy.current
     var tournaments by rememberSaveable { mutableStateOf(false) }
     val entries=s.history.filter { (it.series!=null)==tournaments }

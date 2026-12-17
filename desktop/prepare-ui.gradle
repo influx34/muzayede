@@ -1,0 +1,62 @@
+// The same UI files are compiled verbatim on Android and both desktop platforms.
+// Android's resource compiler provides R there; generate JVM equivalents here.
+def sourceRoot = rootProject.file('app/src/main')
+def uiRoot = layout.buildDirectory.dir('generated/gameUi')
+def stringsRoot = layout.buildDirectory.dir('generated/gameStrings')
+def sharedUi = tasks.register('collectGameUi', Sync) {
+    from(new File(sourceRoot, 'java/tr/muzayede')) {
+        include 'ui/Art.kt', 'ui/Components.kt', 'ui/Play.kt', 'ui/Setup.kt',
+                'ui/Results.kt', 'ui/ArenaController.kt', 'data/Session.kt'
+    }
+    into uiRoot
+}
+def baseXml = new File(sourceRoot, 'res/values/strings.xml')
+def secondXml = new File(sourceRoot, 'res/values-tr/strings.xml')
+def distributionVersion = compose.desktop.application.nativeDistributions.packageVersion
+def gameStrings = tasks.register('generateGameStrings') {
+    inputs.files(baseXml, secondXml)
+    inputs.property('distributionVersion', distributionVersion)
+    outputs.dir(stringsRoot)
+    doLast {
+        def xml = [baseXml, secondXml].collect { new XmlSlurper().parse(it) }
+        def out = new StringBuilder('package tr.muzayede\n\n')
+        out << "object BuildConfig { const val VERSION_NAME = \"$distributionVersion\" }\n"
+        out << 'class Message(val en: String, val tr: String)\n'
+        out << 'class Quantity(val one: Message, val other: Message)\n'
+        out << 'object R {\n'
+        def literal = { text ->
+            String value = text.trim()
+            if (value.startsWith('"') && value.endsWith('"')) value = value.substring(1, value.length() - 1)
+            groovy.json.JsonOutput.toJson(value).replace('$', '\\$')
+        }
+        ['string', 'plurals'].each { type ->
+            out << "    object $type {\n"
+            def translations = xml.collect { it[type].collectEntries { [(it.@name.text()):it] } }
+            assert translations[0].keySet() == translations[1].keySet()
+            translations[0].keySet().each { key ->
+                def messages = translations.collect { it[key] }
+                out << "        val $key = "
+                if (type == 'string') {
+                    out << 'Message(' << messages.collect { literal(it.text()) }.join(', ') << ')\n'
+                } else {
+                    def forms = ['one','other'].collect { quantity ->
+                        def localized = messages.collect { entry ->
+                            def form = entry.item.find { it.@quantity.text() == quantity }
+                            assert form.text()
+                            literal(form.text())
+                        }
+                        'Message(' + localized.join(', ') + ')'
+                    }
+                    out << 'Quantity(' << forms.join(', ') << ')\n'
+                }
+            }
+            out << '    }\n'
+        }
+        out << '}\n'
+        def dir = stringsRoot.get().asFile
+        dir.mkdirs()
+        new File(dir, 'R.kt').setText(out.toString(), 'UTF-8')
+    }
+}
+sourceSets.main.kotlin.srcDirs(uiRoot, stringsRoot)
+tasks.named('compileKotlin') { dependsOn(sharedUi, gameStrings) }

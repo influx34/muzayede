@@ -1,28 +1,27 @@
 package tr.muzayede.engine
 
 import kotlinx.serialization.Serializable
-import java.util.Locale
+import tr.muzayede.localizedLowercase
 
 enum class Phase { AUCTION, DISTRIBUTION, SHARED, FINISHED }
 
 /** Each sale corresponds to the item at the same index. Automatic transfers cost zero. */
 @Serializable
-internal data class Sale(val player: Int, val price: Int)
+data class Sale(val player: Int, val price: Int)
 
 /**
  * The initial pool, sales and open bids are authoritative. Compute lineups
  * and balances directly from them so reloading cannot change the draw or balances.
  */
 @Serializable
-@ConsistentCopyVisibility
-data class Game internal constructor(
+data class Game(
     val names: List<String>,
     val budget: Int,
     val capacity: Int,
     val category: String,
     val pool: List<String>,
     private val firstStarter: Int,
-    internal val sales: List<Sale> = emptyList(),
+    val sales: List<Sale> = emptyList(),
     val bids: List<Int> = listOf(0, 0),
     val revision: Int = 0
 ) {
@@ -65,8 +64,7 @@ data class Game internal constructor(
         require(names.size == 2 && names.none { it.isBlank() })
         require(category.isNotBlank() && budget in 1..999 && capacity in 1..10)
         require(pool.size == 2 * capacity && pool.none { it.isBlank() })
-        val turkish = Locale("tr", "TR")
-        require(pool.distinctBy { it.trim().lowercase(turkish) }.size == pool.size)
+        require(pool.distinctBy { it.trim().localizedLowercase("tr") }.size == pool.size)
         require(firstStarter in 0..1 && revision >= 0)
 
         // Replay sales to validate the rules that applied at each step, even on restore.

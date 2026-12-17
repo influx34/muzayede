@@ -33,11 +33,13 @@ class BalanceSimulation {
 
     @Test
     fun simulateTenThousandTournaments() {
-        if (System.getenv("MUZAYEDE_SIMULATION") != "1") return
+        if (System.getenv("MUZAYEDE_SIMULATION").orEmpty() !in listOf("1", "live")) return
         val module = listOf(File("."), File("app")).first { File(it, "src/main/assets").isDirectory }
-        val reports = File(module, "build/reports/simulation").apply { mkdirs() }
+        // The frozen draw reproduces the original training schedule; live runs use all safeguards.
+        val live = System.getenv("MUZAYEDE_SIMULATION") == "live"
+        val reports = File(module, if (live) "build/reports/live" else "build/reports/simulation").apply { mkdirs() }
         val asset = File(module, "src/main/assets/${LineupModel.FILE}")
-        val model = if (asset.exists()) requireNotNull(LineupModel.load(asset.inputStream())) else null
+        val model = if (asset.exists()) requireNotNull(LineupModel.load(asset.readBytes())) else null
         val baseline = mutableListOf("category,series,score_a,score_b")
         val sampled = mutableSetOf<Int>()
         val all = Stats()
@@ -64,7 +66,8 @@ class BalanceSimulation {
                 // next draw, the opening player or the tournament schedule.
                 val base = SEED + langIndex * 100
                 val schedule = Random(base)
-                val moderator = Moderator(null, Random(base + 1), lang, model)
+                val moderator = Moderator(null, Random(base + 1), lang, if (live) model else null)
+                val judge = Moderator(null, language = lang, model = model)
                 val openers = Random(base + 2)
                 val preferences = Random(base + 3)
                 val tactics = Random(base + 4)
@@ -101,7 +104,7 @@ class BalanceSimulation {
                             val scores = played.game.rosters.map { LocalJudge.review(cat, it.sorted()).total }
                             baseline.add("$categoryId,$t,${scores.joinToString(",")}")
                         }
-                        val verdict = moderator.judge(plan.category, played.game.rosters)
+                        val verdict = judge.judge(plan.category, played.game.rosters)
                         check(verdict.onDevice == (model != null))
                         check(!verdict.online && verdict.reviews.size == 2)
                         verdict.reviews.forEach { review ->

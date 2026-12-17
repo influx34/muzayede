@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -82,91 +81,146 @@ private fun SelectCategory(all: List<Category>, selected: Category?, close: () -
 }
 
 @Composable
-fun SetupScreen(s: MuzayedeState, vm: MuzayedeViewModel) {
+private fun InlineCategories(all: List<Category>, selected: Category?, choose: (Category) -> Unit) {
+    val ui = LocalCopy.current
+    var filter by rememberSaveable { mutableStateOf("") }
+    val filtered = remember(filter, all, ui.locale) {
+        all.filter { it.title.lowercase(ui.locale).contains(filter.trim().lowercase(ui.locale)) }
+    }
+    Field(filter, ui(R.string.search_categories), Modifier.fillMaxWidth()) { filter = it.take(100) }
+    Gap(8)
+    Caption(ui.quantity(R.plurals.categories_count, filtered.size, filtered.size))
+    Gap(6)
+    LazyColumn(Modifier.fillMaxWidth().height(219.dp)) {
+        items(filtered, key = { it.title }) { item ->
+            Row(Modifier.fillMaxWidth().clickable { choose(item) }
+                .padding(vertical=11.dp, horizontal=4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(item.title, Modifier.weight(1f), color = if (item == selected) Gold else Paper)
+                if (item == selected) Mark(Glyph.Check, Gold, 20)
+            }
+            HorizontalDivider(color = Edge)
+        }
+    }
+}
+
+@Composable
+fun SetupScreen(s: MuzayedeState, vm: ArenaController) {
     val ui = LocalCopy.current
     val cfg = s.setup
     var choose by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     val count = cfg.capacity*2
     val custom = cfg.preset == null
-    Screen {
+    AdaptiveScreen { wide ->
         Header(when {
             cfg.continuing && s.session?.tieBreak == true -> ui(R.string.tie_round)
             cfg.continuing -> ui(R.string.new_round)
             cfg.tournament -> ui(R.string.new_series)
             else -> ui(R.string.new_match)
         }, vm::back)
-        if (!cfg.continuing) {
-            Caption(ui(R.string.players), modifier=Modifier.fillMaxWidth())
-            Gap(6)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(2) { i ->
-                    Field(cfg.names[i],ui(R.string.player_field, i + 1),Modifier.weight(1f),team(i)) { value ->
-                        vm.edit(cfg.copy(names = cfg.names.toMutableList().apply { set(i,value.take(20)) }))
+        val players: @Composable () -> Unit = {
+            if (!cfg.continuing) {
+                Caption(ui(R.string.players), modifier=Modifier.fillMaxWidth())
+                Gap(6)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(2) { i ->
+                        Field(cfg.names[i],ui(R.string.player_field, i + 1),Modifier.weight(1f),team(i)) { value ->
+                            vm.edit(cfg.copy(names = cfg.names.toMutableList().apply { set(i,value.take(20)) }))
+                        }
+                    }
+                }
+                Label(ui(R.string.each))
+                BoxCard(pad=13) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(ui(R.string.budget),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
+                        Stepper(cfg.budget,1,999,ui(R.string.budget)) { vm.edit(cfg.copy(budget=it)) }
+                    }
+                    Gap(10)
+                    HorizontalDivider(color=Edge)
+                    Gap(10)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(ui(R.string.slots),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
+                        Stepper(cfg.capacity,1,10,ui(R.string.slots)) { vm.edit(cfg.copy(capacity=it)) }
+                    }
+                }
+            } else {
+                BoxCard {
+                    Text(cfg.names.joinToString("  •  "), color=Paper,fontWeight=FontWeight.Bold)
+                    Hint(ui.quantity(R.plurals.per_player, cfg.capacity, cfg.budget, cfg.capacity))
+                }
+            }
+        }
+        val category: @Composable () -> Unit = {
+            if (wide) {
+                Caption(ui(R.string.category), modifier = Modifier.fillMaxWidth())
+                Gap(8)
+            } else Label(ui(R.string.category))
+            BoxCard(Modifier.clickable { choose=true },border=Gold.copy(.5f),bg=Gold.copy(.07f)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Caption(ui.quantity(R.plurals.preset_count, s.categories.size, s.categories.size), Gold)
+                        Gap(4)
+                        Text(cfg.preset?.title ?: ui(R.string.pick_preset), color=Paper, fontSize=18.sp,fontWeight=FontWeight.Bold)
+                    }
+                    Mark(Glyph.Next,Gold)
+                }
+            }
+            Gap(8)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Action(ui(R.string.random_pick),Modifier.weight(1f),Lilac,Glyph.Dice,enabled=s.categories.isNotEmpty(),dark=true) {
+                    s.categories.filter { it != cfg.preset }.randomOrNull()?.let {
+                        vm.edit(cfg.copy(preset=it, manual=""))
+                    }
+                }
+                Action(ui(R.string.manual),Modifier.weight(1.12f),if(custom) Gold else Paper,Glyph.Edit,dark=true) {
+                    vm.edit(cfg.copy(preset=null))
+                }
+            }
+            if (custom) {
+                Gap(8)
+                Field(cfg.title,ui(R.string.category_name),Modifier.fillMaxWidth()) { vm.edit(cfg.copy(title=it.take(100))) }
+                Gap(8)
+                Field(cfg.manual,ui(R.string.one_per_line),Modifier.fillMaxWidth(),lines=7) {
+                    vm.edit(cfg.copy(manual=it.take(9000)))
+                }
+                Gap(6)
+                val manualCount = cfg.manual.lines().distinctBy { it.key(s.options.language) }
+                    .distinctBy { it.key() }.count { it.isNotBlank() }
+                Hint(ui(R.string.manual_count, manualCount, count) + " " +
+                    if (s.options.endpoint.isBlank()) ui.quantity(R.plurals.enter_items, count, count)
+                    else ui(R.string.ai_items))
+            }
+        }
+        val start: @Composable () -> Unit = {
+            Gap(20)
+            Hint(ui.quantity(R.plurals.setup_summary, count, count))
+            Gap(10)
+            Action(if(cfg.tournament) ui(R.string.start_round) else ui(R.string.start_match),icon=Glyph.Play) {
+                if (!cfg.continuing && s.session != null) confirm = true else vm.start()
+            }
+        }
+        if (wide) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    players()
+                    if (cfg.continuing) {
+                        Gap(20)
+                        MuzayedeArt(Modifier.fillMaxWidth().height(160.dp), trophy = true)
+                    }
+                    start()
+                }
+                Column(Modifier.weight(1.1f)) {
+                    category()
+                    if (!custom) {
+                        Gap(14)
+                        InlineCategories(s.categories, cfg.preset) { vm.edit(cfg.copy(preset=it, manual="")) }
                     }
                 }
             }
-            Label(ui(R.string.each))
-            BoxCard(pad=13) {
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(ui(R.string.budget),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
-                    Stepper(cfg.budget,1,999,ui(R.string.budget)) { vm.edit(cfg.copy(budget=it)) }
-                }
-                Gap(10)
-                HorizontalDivider(color=Edge)
-                Gap(10)
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(ui(R.string.slots),Modifier.weight(1f),color=Paper,fontWeight=FontWeight.Bold)
-                    Stepper(cfg.capacity,1,10,ui(R.string.slots)) { vm.edit(cfg.copy(capacity=it)) }
-                }
-            }
         } else {
-            BoxCard {
-                Text(cfg.names.joinToString("  •  "), color=Paper,fontWeight=FontWeight.Bold)
-                Hint(ui.quantity(R.plurals.per_player, cfg.capacity, cfg.budget, cfg.capacity))
-            }
-        }
-        Label(ui(R.string.category))
-        BoxCard(Modifier.clickable { choose=true },border=Gold.copy(.5f),bg=Gold.copy(.07f)) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Caption(ui.quantity(R.plurals.preset_count, s.categories.size, s.categories.size), Gold)
-                    Gap(4)
-                    Text(cfg.preset?.title ?: ui(R.string.pick_preset), color=Paper, fontSize=18.sp,fontWeight=FontWeight.Bold)
-                }
-                Mark(Glyph.Next,Gold)
-            }
-        }
-        Gap(8)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Action(ui(R.string.random_pick),Modifier.weight(1f),Lilac,Glyph.Dice,enabled=s.categories.isNotEmpty(),dark=true) {
-                s.categories.filter { it != cfg.preset }.randomOrNull()?.let {
-                    vm.edit(cfg.copy(preset=it, manual=""))
-                }
-            }
-            Action(ui(R.string.manual),Modifier.weight(1.12f),if(custom) Gold else Paper,Glyph.Edit,dark=true) {
-                vm.edit(cfg.copy(preset=null))
-            }
-        }
-        if (custom) {
-            Gap(8)
-            Field(cfg.title,ui(R.string.category_name),Modifier.fillMaxWidth()) { vm.edit(cfg.copy(title=it.take(100))) }
-            Gap(8)
-            Field(cfg.manual,ui(R.string.one_per_line),Modifier.fillMaxWidth(),lines=7) {
-                vm.edit(cfg.copy(manual=it.take(9000)))
-            }
-            Gap(6)
-            val manualCount = cfg.manual.lines().distinctBy { it.key(s.options.language) }
-                .distinctBy { it.key() }.count { it.isNotBlank() }
-            Hint(ui(R.string.manual_count, manualCount, count) + " " +
-                if (s.options.endpoint.isBlank()) ui.quantity(R.plurals.enter_items, count, count)
-                else ui(R.string.ai_items))
-        }
-        Gap(20)
-        Hint(ui.quantity(R.plurals.setup_summary, count, count))
-        Gap(10)
-        Action(if(cfg.tournament) ui(R.string.start_round) else ui(R.string.start_match),icon=Glyph.Play) {
-            if (!cfg.continuing && s.session != null) confirm = true else vm.start()
+            players()
+            category()
+            start()
         }
     }
     if (choose) SelectCategory(s.categories,cfg.preset,{choose=false}) {
@@ -178,17 +232,16 @@ fun SetupScreen(s: MuzayedeState, vm: MuzayedeViewModel) {
 }
 
 @Composable
-fun Settings(s: MuzayedeState, vm: MuzayedeViewModel) {
+fun Settings(s: MuzayedeState, vm: ArenaController) {
     var language by rememberSaveable { mutableStateOf(s.options.language) }
-    val context = LocalContext.current
-    val preview = remember(language, context) { Copy(context, language) }
+    val preview = rememberCopy(language)
     CompositionLocalProvider(LocalCopy provides preview) {
         SettingsForm(s.options, vm, language) { language = it }
     }
 }
 
 @Composable
-private fun SettingsForm(options: Options, vm: MuzayedeViewModel, language: String, choose: (String) -> Unit) {
+private fun SettingsForm(options: Options, vm: ArenaController, language: String, choose: (String) -> Unit) {
     val ui = LocalCopy.current
     var audio by rememberSaveable { mutableStateOf(options.audio) }
     var endpoint by rememberSaveable { mutableStateOf(options.endpoint) }
@@ -237,7 +290,7 @@ private fun SettingsForm(options: Options, vm: MuzayedeViewModel, language: Stri
 }
 
 @Composable
-fun Rules(vm: MuzayedeViewModel) = Screen {
+fun Rules(vm: ArenaController) = Screen {
     val ui = LocalCopy.current
     Header(ui(R.string.rules), vm::back)
     val rules = listOf(

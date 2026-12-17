@@ -1,0 +1,62 @@
+name: Build macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mac.yml'
+      - 'desktop/**'
+      - 'shared/src/commonMain/**'
+      - 'shared/src/jvmMain/**'
+      - 'shared/build.gradle'
+      - 'app/src/main/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test the common engine and package the desktop game
+        run: ./gradlew --no-daemon :shared:jvmTest :desktop:test :desktop:packageDmg
+      - name: Check the disk image and architecture
+        run: |
+          set -eu
+          image="Muzayede-macOS-${{ matrix.arch }}.dmg"
+          cp desktop/build/compose/binaries/main/dmg/*.dmg "$image"
+          hdiutil verify "$image"
+          mkdir mount
+          hdiutil attach "$image" -nobrowse -readonly -mountpoint "$PWD/mount"
+          trap 'hdiutil detach "$PWD/mount"' EXIT
+          file mount/Muzayede.app/Contents/MacOS/Muzayede
+          test -x mount/Muzayede.app/Contents/MacOS/Muzayede
+          shasum -a 256 "$image"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Muzayede-macOS-${{ matrix.arch }}
+          path: Muzayede-macOS-*.dmg
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-report-${{ matrix.arch }}
+          path: desktop/build/reports/tests/test/

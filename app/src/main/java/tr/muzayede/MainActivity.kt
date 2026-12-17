@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(0xFF0D0E1C.toInt())
         )
         setContent {
-            val state by model.state.collectAsStateWithLifecycle()
+            val state by model.controller.state.collectAsStateWithLifecycle()
             val gavel = remember { Gavel() }
             DisposableEffect(gavel) {
                 gavel.load(applicationContext)
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                 Copy(this@MainActivity, state.options.language)
             }
             CompositionLocalProvider(LocalCopy provides copy) {
-                MuzayedeApp(state, model)
+                MuzayedeApp(state, model.controller)
             }
         }
     }

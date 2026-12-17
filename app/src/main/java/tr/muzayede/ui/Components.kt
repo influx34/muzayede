@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -31,21 +30,29 @@ import tr.muzayede.engine.*
 import tr.muzayede.judge.*
 import java.util.Locale
 
-import androidx.activity.compose.BackHandler
-import kotlinx.coroutines.delay
+val LocalDesktop = staticCompositionLocalOf { false }
 
 @Composable
-fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
+fun MuzayedeApp(s: MuzayedeState, vm: ArenaController) {
     val ui = LocalCopy.current
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Gold, onPrimary = Ink, secondary = Lilac, onSecondary = Ink, background = Ink,
         surface = Panel, onSurface = Paper, onSurfaceVariant = Mist, outline = Edge, surfaceContainerHigh = Panel
     )) {
-        BackHandler(s.page != Page.HOME || s.loading != null) { vm.back() }
+        PlatformBackHandler(s.page != Page.HOME || s.loading != null) { vm.back() }
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF191932),Ink,Color(0xFF0B0C18)))
         ).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
-            val content = Modifier.widthIn(max = 600.dp).fillMaxSize()
+            val desktop = LocalDesktop.current
+            if (desktop) Canvas(Modifier.fillMaxSize()) {
+                val radius = size.minDimension * .88f
+                for (i in 0..1) {
+                    val center = androidx.compose.ui.geometry.Offset(size.width * i, size.height * .34f)
+                    drawCircle(Brush.radialGradient(listOf(team(i).copy(.086f), Color.Transparent),
+                        center, radius), radius, center)
+                }
+            }
+            val content = Modifier.widthIn(max = if (desktop) 1260.dp else 600.dp).fillMaxSize()
             Box(content) {
                 AnimatedContent(targetState = s, contentKey = { it.page }, label = "Screen",
                     transitionSpec = {
@@ -57,15 +64,24 @@ fun MuzayedeApp(s: MuzayedeState, vm: MuzayedeViewModel) {
                         (enter + fadeIn(tween(220,65))) togetherWith
                             (fadeOut(tween(145)) + slideOutHorizontally(tween(210)) { if(back) it/10 else -it/10 })
                     }) { page ->
-                    when (page.page) {
-                        Page.HOME -> Home(page, vm)
-                        Page.SETUP -> SetupScreen(page, vm)
-                        Page.PLAY -> page.session?.match?.game?.let { Play(page, it, vm) }
-                        Page.RESULT -> page.round?.let { Result(page, it, vm) }
-                        Page.SERIES -> page.board?.let { Tournament(page, it, vm) }
-                        Page.SETTINGS -> Settings(page, vm)
-                        Page.RULES -> Rules(vm)
-                        Page.HISTORY -> History(page, vm)
+                    val width = when (page.page) {
+                        Page.HOME, Page.PLAY, Page.RESULT -> 1260.dp
+                        Page.SETUP -> 1080.dp
+                        else -> 660.dp
+                    }
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.widthIn(max = width).fillMaxSize()) {
+                            when (page.page) {
+                                Page.HOME -> Home(page, vm)
+                                Page.SETUP -> SetupScreen(page, vm)
+                                Page.PLAY -> page.session?.match?.game?.let { Play(page, it, vm) }
+                                Page.RESULT -> page.round?.let { Result(page, it, vm) }
+                                Page.SERIES -> page.board?.let { Tournament(page, it, vm) }
+                                Page.SETTINGS -> Settings(page, vm)
+                                Page.RULES -> Rules(vm)
+                                Page.HISTORY -> History(page, vm)
+                            }
+                        }
                     }
                 }
             }
@@ -110,6 +126,17 @@ fun Screen(content: @Composable ColumnScope.() -> Unit) {
         Gap(10)
         content()
         Gap(24)
+    }
+}
+
+@Composable
+fun AdaptiveScreen(content: @Composable ColumnScope.(Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 840.dp
+        Screen {
+            if (wide) Gap(14)
+            content(wide)
+        }
     }
 }
 
@@ -205,59 +232,98 @@ fun Stepper(value: Int, min: Int, max: Int, name: String, modifier: Modifier = M
 }
 
 @Composable
-fun Home(s: MuzayedeState, vm: MuzayedeViewModel) {
+fun Home(s: MuzayedeState, vm: ArenaController) {
     val ui = LocalCopy.current
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val wide = maxWidth >= 840.dp
         val compact = maxHeight < 680.dp || s.session != null
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min=maxHeight)
-            .padding(horizontal = 24.dp,vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(9.dp).background(Blue, CircleShape))
-                    Spacer(Modifier.width(4.dp))
-                    Box(Modifier.size(9.dp).background(Pink, CircleShape))
-                    Spacer(Modifier.width(8.dp))
-                    Caption(ui(R.string.two_players))
-                }
-                TinyButton(if (s.options.audio) Glyph.Sound else Glyph.Mute,
-                    if (s.options.audio) ui(R.string.sound_off) else ui(R.string.sound_on)) {
-                    vm.saveOptions(s.options.copy(audio = !s.options.audio))
-                }
-            }
+        val brand: @Composable () -> Unit = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                MuzayedeArt(Modifier.fillMaxWidth().height(if (compact) 149.dp else 206.dp))
-                val titleSize = ((this@BoxWithConstraints.maxWidth.value - 48) / 5.45f).coerceIn(33f,68f)
+                val artHeight = when { wide -> 268.dp; compact -> 149.dp; else -> 206.dp }
+                MuzayedeArt(Modifier.fillMaxWidth().height(artHeight))
+                val titleSize = ((if (wide) this@BoxWithConstraints.maxWidth.value*.46f else this@BoxWithConstraints.maxWidth.value-48) / 5.45f)
+                    .coerceIn(33f, if (wide) 84f else 68f)
                 val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
                 Text("MÜZAYEDE", color = Gold, fontSize = (titleSize / scale).sp,
                     lineHeight = ((titleSize + 10) / scale).sp, letterSpacing = (-1).sp,
                     fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1)
                 Gap(5)
-                Hint(ui(R.string.tagline))
+                Text(ui(R.string.tagline), color = Mist, fontSize = if (wide) 18.sp else 14.sp)
             }
-            Gap(12)
-            Column {
-                if (s.session != null) {
-                    Action(if (s.session.series != null) ui(R.string.resume_series) else ui(R.string.resume_match), color = Green, icon = Glyph.Play) { vm.resume() }
-                    Gap(10)
-                }
-                Action(ui(R.string.new_match), icon = Glyph.Play) { vm.setup(false) }
-                Gap(11)
-                Action(ui(R.string.new_series), color = Lilac, icon = Glyph.Cup, dark = true) { vm.setup(true) }
-            }
-            Gap(10)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf(Triple(Glyph.Book, ui(R.string.rules),Page.RULES), Triple(Glyph.Clock,ui(R.string.history),Page.HISTORY),
-                    Triple(Glyph.Sliders,ui(R.string.settings),Page.SETTINGS)).forEach { (icon,title,page) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { vm.open(page) }
-                        .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Mark(icon,Mist,24)
-                        Gap(6)
-                        Text(title,color = Paper, fontSize = 13.sp,lineHeight = 16.sp, textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Medium)
+        }
+        if (wide) {
+            Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 42.dp, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                Box(Modifier.weight(1.22f)) { brand() }
+                BoxCard(Modifier.weight(1f), bg = Panel.copy(.7f), pad = 24) {
+                    HomeStatus(s, vm)
+                    Gap(24)
+                    HomeActions(s, vm)
+                    Gap(16)
+                    HorizontalDivider(color = Edge)
+                    Gap(17)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Caption(ui.quantity(R.plurals.categories_count, s.categories.size, s.categories.size), Lilac)
+                        Caption(if (ui.locale.language == "tr") "F11  Tam ekran" else "F11  Full screen")
                     }
                 }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min=maxHeight)
+                .padding(horizontal = 24.dp,vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly) {
+                HomeStatus(s, vm)
+                brand()
+                Gap(12)
+                HomeActions(s, vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeStatus(s: MuzayedeState, vm: ArenaController) {
+    val ui = LocalCopy.current
+    Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).background(Blue, CircleShape))
+            Spacer(Modifier.width(4.dp))
+            Box(Modifier.size(9.dp).background(Pink, CircleShape))
+            Spacer(Modifier.width(8.dp))
+            Caption(ui(R.string.two_players))
+        }
+        TinyButton(if (s.options.audio) Glyph.Sound else Glyph.Mute,
+            if (s.options.audio) ui(R.string.sound_off) else ui(R.string.sound_on)) {
+            vm.saveOptions(s.options.copy(audio = !s.options.audio))
+        }
+    }
+}
+
+@Composable
+private fun HomeActions(s: MuzayedeState, vm: ArenaController) {
+    val ui = LocalCopy.current
+    Column {
+        if (s.session != null) {
+            Action(if (s.session.series != null) ui(R.string.resume_series) else ui(R.string.resume_match), color = Green, icon = Glyph.Play) { vm.resume() }
+            Gap(10)
+        }
+        Action(ui(R.string.new_match), icon = Glyph.Play) { vm.setup(false) }
+        Gap(11)
+        Action(ui(R.string.new_series), color = Lilac, icon = Glyph.Cup, dark = true) { vm.setup(true) }
+    }
+    Gap(10)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        listOf(Triple(Glyph.Book, ui(R.string.rules),Page.RULES), Triple(Glyph.Clock,ui(R.string.history),Page.HISTORY),
+            Triple(Glyph.Sliders,ui(R.string.settings),Page.SETTINGS)).forEach { (icon,title,page) ->
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { vm.open(page) }
+                .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Mark(icon,Mist,24)
+                Gap(6)
+                Text(title,color = Paper, fontSize = 13.sp,lineHeight = 16.sp, textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Medium)
             }
         }
     }

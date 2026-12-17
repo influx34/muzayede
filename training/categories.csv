@@ -1,0 +1,211 @@
+category,catalog,title,series,review_a,review_b,previous_a,previous_b,current_a,current_b,agrees,rounds,seat_a_wins,seat_b_wins,ties,mean_score,mean_margin,within_three,inversions,same_role_inversions,max_inversion
+0,tr,"En iyi Türk tatlıları",9259,84,81,84,82,86,86,false,476,227,212,37,85.93,4.60,226,0,0,0
+1,tr,"Kahvaltı menüsü",9241,95,51,88,71,87,72,true,476,238,223,15,75.01,11.70,103,0,0,0
+2,tr,"En iyi Türk filmleri",9237,92,84,95,78,93,84,true,476,230,224,22,84.97,8.02,114,0,0,0
+3,tr,"En iyi Türk dizileri",9250,90,77,93,72,90,76,true,477,227,228,22,84.75,7.48,148,0,0,0
+4,tr,"En iyi çizgi filmler",9237,69,81,75,79,73,79,true,476,218,235,23,80.84,6.80,140,0,0,0
+5,tr,"En iyi sokak lezzetleri",9235,89,92,93,88,94,93,false,476,236,194,46,90.64,3.87,245,0,0,0
+6,tr,"Hamburger yancıları",9238,89,82,82,81,82,79,true,476,244,210,22,79.07,8.82,119,0,0,0
+7,tr,"Gece acıktığında yiyeceğin yemekler",9255,63,57,69,66,66,64,true,476,224,238,14,71.80,9.78,99,0,0,0
+8,tr,"Arkadaşlarla yapılacak en iyi aktiviteler",9247,82,75,78,74,81,71,true,476,237,217,22,80.85,5.72,178,0,0,0
+9,tr,"Issız adaya götürülecek eşyalar",9256,58,84,73,84,70,83,true,476,209,250,17,70.76,12.97,85,0,0,0
+10,tr,"Sahip olmak isteyeceğin süper güçler",9250,93,58,85,61,83,63,true,476,223,239,14,74.86,9.78,113,0,0,0
+11,tr,"Hayalindeki evin özellikleri",9237,74,61,72,69,72,66,true,477,249,216,12,75.12,10.87,91,0,0,0
+12,tr,"Ömür boyu ücretsiz olmasını isteyeceğin şeyler",9238,83,64,74,53,70,50,true,476,244,222,10,66.53,12.62,82,0,0,0
+13,tr,"Kendi ülkeni kursan koyacağın kurallar",9257,86,70,79,69,77,69,true,476,232,227,17,73.20,11.51,82,0,0,0
+14,tr,"Bir günlüğüne yapmak isteyeceğin meslekler",9236,88,75,91,74,88,77,true,476,227,225,24,83.79,5.88,176,0,0,0
+15,tr,"Film çekmek için Türk aktörlerden kadro kurma",9241,89,94,83,92,89,90,true,476,233,214,29,86.94,5.82,167,0,0,0
+16,tr,"Tatilde yapılacak aktiviteler",9252,85,80,85,75,80,79,true,476,239,206,31,78.13,5.76,176,0,0,0
+17,tr,"Çocukluk oyuncakları",9258,89,79,96,76,95,81,true,477,222,225,30,87.16,4.64,211,0,0,0
+18,tr,"Hayalindeki okulun özellikleri",9240,83,91,72,89,76,88,true,476,222,241,13,76.48,10.25,109,0,0,0
+19,tr,"Piknik sepeti",9248,67,56,79,78,83,76,true,476,227,235,14,81.62,9.28,94,0,0,0
+20,tr,"En iyi çorbalar",9253,85,75,88,75,87,79,true,477,237,226,14,84.07,5.88,176,0,0,0
+21,tr,"Pizza malzemeleri",9239,59,72,72,81,72,79,true,476,241,212,23,79.76,9.38,115,0,0,0
+22,tr,"Yazın en iyi içecekleri",9239,84,44,83,48,80,46,true,476,233,232,11,73.43,11.61,85,0,0,0
+23,tr,"Kışın içini ısıtanlar",9259,88,77,84,82,83,82,true,476,211,235,30,85.22,6.38,176,0,0,0
+24,tr,"Dünyanın en iyi mutfakları",9258,88,85,89,87,93,89,true,476,211,240,25,91.48,4.88,206,0,0,0
+25,tr,"Fırından yeni çıkanlar",9251,78,96,82,96,85,97,true,476,230,223,23,90.85,4.91,202,0,0,0
+26,tr,"Dondurma tezgâhı",9254,82,80,84,87,86,86,false,476,235,221,20,81.70,9.57,113,0,0,0
+27,tr,"Mantının yanına ne gider?",9249,62,72,71,81,72,81,true,476,210,247,19,79.41,8.15,130,0,0,0
+28,tr,"Maç izleme atıştırmalıkları",9251,68,85,75,90,79,87,true,476,208,230,38,84.86,5.44,196,0,0,0
+29,tr,"Dünyanın en iyi tatlıları",9253,94,88,87,83,87,85,true,476,232,209,35,88.37,4.67,216,0,0,0
+30,tr,"Türkiye'de hafta sonu kaçamakları",9256,83,80,85,90,87,89,false,477,223,209,45,86.10,3.43,282,0,0,0
+31,tr,"Dünya turunun durakları",9243,83,91,82,96,89,96,true,476,213,216,47,94.73,3.17,286,0,0,0
+32,tr,"Uzun yol çantan",9238,69,80,74,85,76,85,true,476,227,226,23,78.94,6.97,137,0,0,0
+33,tr,"Kamp alanında olmazsa olmazlar",9257,85,59,93,70,90,71,true,476,254,211,11,75.20,10.45,101,0,0,0
+34,tr,"Karavanına ekleyeceğin özellikler",9249,92,68,97,77,93,81,true,476,227,227,22,82.14,8.29,116,0,0,0
+35,tr,"Plaj çantası",9241,84,61,88,80,86,83,true,476,208,252,16,84.09,6.77,136,0,0,0
+36,tr,"Karlı bir günde gidilecek yerler",9247,80,65,85,72,80,76,true,477,227,238,12,80.50,6.06,155,0,0,0
+37,tr,"Hayalindeki lunapark",9246,77,87,67,86,63,85,true,477,231,234,12,68.88,9.14,111,0,0,0
+38,tr,"Şehrine yapılacak yeni hizmetler",9256,89,69,93,75,89,77,true,476,220,239,17,83.93,7.84,122,0,0,0
+39,tr,"Havaalanında zaman geçirme yolları",9235,82,91,77,94,82,92,true,476,221,234,21,81.53,6.99,145,0,0,0
+40,tr,"En iyi mahalle oyunları",9254,84,82,92,85,92,86,true,476,214,217,45,88.44,3.75,258,0,0,0
+41,tr,"Hafta sonu denenecek sporlar",9240,68,86,79,95,84,91,true,476,232,221,23,84.73,5.89,170,0,0,0
+42,tr,"Futbol takımına oyuncu profilleri",9259,70,62,71,85,71,85,false,476,217,243,16,79.44,9.77,111,0,0,0
+43,tr,"Halı saha takımının üyeleri",9239,88,54,89,64,86,64,true,476,235,225,16,75.31,8.73,105,0,0,0
+44,tr,"Spor salonuna ekipman seçimi",9251,87,64,86,70,82,69,true,476,239,212,25,78.87,6.84,140,0,0,0
+45,tr,"Olimpiyatlara eklenecek yeni branşlar",9234,80,66,88,84,89,85,true,476,218,221,37,88.23,4.28,228,0,0,0
+46,tr,"Kutu oyunu gecesi",9244,70,84,81,86,82,84,true,477,217,225,35,85.75,5.07,209,0,0,0
+47,tr,"Arkadaş grubuna yarışma formatları",9238,84,88,85,93,89,91,true,476,220,219,37,88.08,4.18,233,0,0,0
+48,tr,"Okul takımı için maskotlar",9237,84,81,92,87,90,91,false,476,217,226,33,88.12,4.18,242,0,0,0
+49,tr,"Yarış arabana eklenecek özellikler",9255,90,59,86,59,84,58,true,477,228,242,7,70.51,15.37,69,0,0,0
+50,tr,"Bir müzik grubuna alınacak enstrümanlar",9253,74,68,76,89,80,89,false,476,230,228,18,86.08,7.56,144,0,0,0
+51,tr,"Müzik festivalinin sahneleri",9243,82,67,91,81,92,86,true,476,227,211,38,89.59,4.64,222,0,0,0
+52,tr,"Çekilecek film türleri",9253,87,75,85,79,90,79,true,476,218,219,39,88.22,4.42,219,0,0,0
+53,tr,"Film gecesi için atıştırmalıklar",9240,49,90,66,86,65,88,true,476,223,237,16,80.11,8.01,118,0,0,0
+54,tr,"Hayalindeki kitaplığın rafları",9260,75,73,82,80,85,80,true,476,230,230,16,80.63,9.01,102,0,0,0
+55,tr,"Yeni bir podcast için konular",9242,79,83,80,88,83,84,true,476,235,222,19,85.60,7.99,120,0,0,0
+56,tr,"Bir tiyatro oyununa mekân seçimi",9256,91,83,92,84,92,91,true,476,218,214,44,89.87,4.11,240,0,0,0
+57,tr,"Dedektif romanı için ipuçları",9242,86,81,92,83,92,83,true,476,220,221,35,89.36,3.76,266,0,0,0
+58,tr,"Kendi radyo programının bölümleri",9244,88,86,91,87,87,92,false,476,203,239,34,86.70,3.93,240,0,0,0
+59,tr,"Arkadaş grubuyla çekilecek kısa videolar",9234,79,86,88,85,87,88,true,476,241,198,37,87.46,4.02,247,0,0,0
+60,tr,"Yeni bir gezegende ilk kuracağın yapılar",9254,54,91,63,90,61,88,true,476,218,249,9,65.10,14.24,70,0,0,0
+61,tr,"Uzay gemisinin mürettebatı",9244,72,60,83,76,83,75,true,476,222,246,8,78.83,9.95,101,0,0,0
+62,tr,"Zaman makinesiyle gideceğin dönemler",9249,87,88,88,90,93,89,false,476,244,185,47,94.07,4.20,232,0,0,0
+63,tr,"Ejderhalı bir krallıkta meslekler",9235,88,72,85,71,84,70,true,476,231,229,16,79.17,9.27,122,0,0,0
+64,tr,"Büyülü bir dükkânda satılacak eşyalar",9236,82,86,78,84,81,85,true,476,238,217,21,85.48,7.49,129,0,0,0
+65,tr,"Süper kahraman üssünün odaları",9257,77,65,78,76,76,78,false,476,234,223,19,78.34,10.97,96,0,0,0
+66,tr,"Zombi istilasında ekip arkadaşları",9260,64,79,75,87,76,84,true,476,240,223,13,78.85,10.41,99,0,0,0
+67,tr,"Geleceğin şehir içi ulaşım araçları",9250,80,67,75,73,77,71,true,476,237,212,27,76.99,6.88,160,0,0,0
+68,tr,"Evde yardımcı olacak robotlar",9244,93,61,95,67,89,70,true,476,229,235,12,79.03,8.35,122,0,0,0
+69,tr,"Günlük hayata eklenecek oyun özellikleri",9239,88,76,89,77,88,79,true,476,212,232,32,85.27,5.33,189,0,0,0
+70,tr,"Yeni eve taşınırken ilk alınacaklar",9236,42,90,41,87,38,83,true,476,231,236,9,67.49,14.59,65,0,0,0
+71,tr,"Öğrenci evinin demirbaşları",9234,75,80,72,72,70,70,false,476,228,219,29,74.31,7.89,143,0,0,0
+72,tr,"Ev ofisi için donanımlar",9240,82,84,77,79,76,78,true,477,232,223,22,75.82,7.78,127,0,0,0
+73,tr,"Telefonda en faydalı uygulama türleri",9243,71,76,75,72,70,69,false,477,222,243,12,68.99,11.56,87,0,0,0
+74,tr,"Akıllı saatte aranan özellikler",9255,88,54,82,56,79,54,true,476,235,226,15,73.25,9.22,111,0,0,0
+75,tr,"Bir kafede olmasını isteyeceğin özellikler",9249,71,83,77,78,76,80,true,476,207,240,29,80.27,6.54,155,0,0,0
+76,tr,"Kütüphaneye eklenecek hizmetler",9241,85,82,79,77,79,78,true,476,256,199,21,76.74,8.50,124,0,0,0
+77,tr,"Mükemmel bir doğum günü hediyesi",9257,73,97,68,95,71,90,true,476,242,218,16,78.33,8.07,124,0,0,0
+78,tr,"Düğünde en güzel ayrıntılar",9236,90,80,86,71,85,71,true,476,211,235,30,81.13,5.93,164,0,0,0
+79,tr,"Yağmurlu bir pazarın planları",9238,84,80,83,79,84,81,true,477,252,199,26,83.74,6.18,159,0,0,0
+80,tr,"Küçük bahçeye dikilecek ağaçlar",9234,71,67,71,82,74,78,false,476,214,226,36,79.57,3.95,245,0,0,0
+81,tr,"Evde bakmak isteyeceğin bitkiler",9236,81,90,80,89,81,88,true,477,236,219,22,82.34,5.55,187,0,0,0
+82,tr,"Hayalindeki çiftliğin hayvanları",9246,76,62,72,69,72,64,true,476,213,240,23,70.86,8.82,128,0,0,0
+83,tr,"Doğa belgeselinin başrolü olacak hayvanlar",9239,79,96,74,94,75,93,true,476,214,248,14,84.32,8.25,120,0,0,0
+84,tr,"Deniz altı keşif ekibinin buluntuları",9246,92,89,84,84,85,85,false,476,224,229,23,78.54,8.00,125,0,0,0
+85,tr,"Günün en güzel kokuları",9246,86,89,83,89,89,85,false,476,234,217,25,87.30,6.46,157,0,0,0
+86,tr,"En rahatlatıcı ortam sesleri",9252,87,75,87,77,82,77,true,476,221,237,18,78.40,8.22,133,0,0,0
+87,tr,"Fotoğraf sergisi için konular",9258,80,84,86,88,87,88,true,476,212,244,20,84.92,6.26,163,0,0,0
+88,tr,"Müzede sergilenecek tarihî nesneler",9235,91,79,89,73,88,74,true,477,228,238,11,81.98,7.33,124,0,0,0
+89,tr,"Şehir parkının bölümleri",9242,86,88,80,79,79,79,false,476,226,219,31,78.48,5.66,187,0,0,0
+90,tr,"Geç kalınca söylenecek bahaneler",9241,61,71,62,70,63,64,true,476,210,240,26,68.05,5.86,176,0,0,0
+91,tr,"Aile grubuna atılacak mesajlar",9253,79,72,81,73,81,74,true,477,219,233,25,79.96,8.08,126,0,0,0
+92,tr,"En sevindiren telefon bildirimleri",9244,82,90,82,86,85,84,false,476,226,226,24,84.36,6.64,155,0,0,0
+93,tr,"Asansörde sohbet açma konuları",9250,79,88,82,74,76,78,true,477,245,212,20,73.91,7.01,154,0,0,0
+94,tr,"Güne iyi başlama ritüelleri",9254,73,94,67,91,70,87,true,477,218,230,29,77.77,6.13,167,0,0,0
+95,tr,"Ofise getirilecek yenilikler",9234,77,74,73,75,74,73,true,476,215,242,19,78.55,8.50,116,0,0,0
+96,tr,"En güzel küçük mutluluklar",9246,83,91,79,87,78,89,true,476,231,221,24,84.84,5.79,164,0,0,0
+97,tr,"Arkadaş grubunda aranan özellikler",9235,73,81,76,73,74,71,false,477,218,244,15,75.01,7.26,148,0,0,0
+98,tr,"Bir gün internetsiz kalınca yapılacaklar",9245,81,85,85,75,83,79,false,477,250,208,19,86.16,6.58,153,0,0,0
+99,tr,"Yılbaşında verilen sözler",9237,83,89,70,84,70,82,true,476,203,241,32,73.58,4.91,203,0,0,0
+100,tr,"Türk mutfağından ana yemekler",9260,86,88,86,84,85,87,true,476,208,245,23,86.43,6.80,149,0,0,0
+101,tr,"İstanbul'da bir gün",9243,89,95,83,95,90,96,true,476,217,230,29,88.47,5.23,208,0,0,0
+102,tr,"Anadolu'dan kahvaltılıklar",9242,86,89,94,87,95,89,false,477,238,199,40,91.51,3.51,263,0,0,0
+103,tr,"Sahilde kurulacak küçük işletmeler",9255,81,73,76,69,74,65,true,476,233,227,16,69.41,14.12,80,0,0,0
+104,tr,"Açık artırma salonunda satılacak koleksiyonlar",9245,70,89,73,85,71,83,true,476,245,222,9,75.63,9.98,90,0,0,0
+105,en,"Breakfast menu",9253,53,92,68,98,70,96,true,476,222,241,13,79.66,11.55,102,3,0,1
+106,en,"Street food night market",9241,82,77,84,79,85,82,true,476,224,224,28,85.90,6.42,164,0,0,0
+107,en,"Pizza toppings",9234,29,84,63,87,63,84,true,476,223,242,11,76.91,8.28,113,0,0,0
+108,en,"Ice cream parlor flavors",9249,58,94,69,89,72,85,true,476,225,229,22,77.42,7.67,126,0,0,0
+109,en,"Dumpling feast",9251,79,76,88,86,91,88,true,476,226,201,49,87.61,4.92,212,0,0,0
+110,en,"Smoothie ingredients",9258,88,38,72,69,70,63,true,476,219,243,14,69.81,8.26,113,0,0,0
+111,en,"Loaded fries toppings",9240,73,61,83,86,86,81,true,476,248,215,13,76.45,12.68,95,0,0,0
+112,en,"Desserts from around the world",9251,83,96,86,98,90,98,true,476,213,224,39,92.05,4.10,230,0,0,0
+113,en,"Movie night snacks",9236,76,61,84,69,84,69,true,476,228,234,14,76.71,8.60,109,0,0,0
+114,en,"Midnight meals",9248,67,83,81,86,83,85,true,476,218,226,32,84.84,5.05,204,0,0,0
+115,en,"Picnic basket",9247,84,70,86,78,87,80,true,476,237,220,19,84.92,7.72,124,0,0,0
+116,en,"Soup festival",9249,80,93,86,92,88,95,true,477,227,223,27,89.20,5.10,199,0,0,0
+117,en,"Hot chocolate toppings",9260,71,83,76,77,78,76,false,476,236,218,22,77.61,8.45,127,0,0,0
+118,en,"Noodle bar menu",9250,74,86,79,88,81,91,true,476,217,238,21,86.76,7.05,138,0,0,0
+119,en,"City breaks around the world",9236,91,84,93,80,91,85,true,476,254,208,14,86.56,7.97,125,0,0,0
+120,en,"Island escapes",9243,90,88,89,89,92,94,false,477,208,244,25,92.24,5.66,175,0,0,0
+121,en,"Places to spend a night",9239,75,89,72,84,72,85,true,476,217,241,18,83.06,7.21,135,0,0,0
+122,en,"Road trip essentials",9238,71,82,72,82,70,80,true,476,226,223,27,74.42,8.15,125,0,0,0
+123,en,"Ways to spend a long layover",9235,75,84,72,77,73,76,true,476,228,223,25,74.95,7.72,131,0,0,0
+124,en,"Beach day bag",9246,89,70,88,70,85,70,true,476,232,225,19,77.24,8.35,123,0,0,0
+125,en,"Souvenirs worth bringing home",9259,80,68,77,64,73,63,true,476,225,231,20,70.43,9.38,112,0,0,0
+126,en,"Ways to explore a new city",9251,90,79,88,71,80,74,true,476,220,236,20,78.83,5.48,176,0,0,0
+127,en,"Mountain town weekend",9235,83,81,82,83,82,83,false,476,229,225,22,82.77,6.64,153,0,0,0
+128,en,"Dream resort perks",9249,66,96,69,91,72,92,true,477,245,206,26,81.95,7.29,136,0,0,0
+129,en,"Team sports for a reunion",9260,66,80,75,80,74,83,true,476,208,242,26,79.01,6.02,164,0,0,0
+130,en,"Winter sports and games",9257,83,83,90,85,90,88,false,477,211,223,43,90.07,4.10,242,0,0,0
+131,en,"School sports day events",9243,81,78,81,85,81,87,false,476,222,219,35,86.99,4.89,197,0,0,0
+132,en,"Camping essentials",9252,77,87,76,80,78,77,false,476,235,236,5,73.61,13.14,80,0,0,0
+133,en,"Day hike highlights",9244,78,94,72,86,75,86,true,477,240,220,17,80.54,9.40,107,0,0,0
+134,en,"Backyard games",9239,72,84,82,92,86,90,true,476,224,224,28,89.19,4.20,238,0,0,0
+135,en,"Water sports for a beach club",9256,76,86,80,92,83,92,true,477,227,208,42,85.41,3.92,237,0,0,0
+136,en,"Dream soccer squad",9248,77,69,79,83,79,84,false,476,244,214,18,82.01,8.76,114,0,0,0
+137,en,"Mascots for a new sports team",9255,79,86,87,85,85,90,true,477,228,218,31,87.09,5.02,193,0,0,0
+138,en,"Natural wonders to visit",9243,97,93,91,89,93,91,true,476,194,238,44,93.78,4.56,212,0,0,0
+139,en,"Features for a neighborhood sports park",9240,68,83,75,85,74,84,true,476,232,214,30,80.14,6.14,159,0,0,0
+140,en,"Movie marathon genres",9254,72,83,72,81,76,78,true,476,213,251,12,78.12,7.40,137,0,0,0
+141,en,"Game show challenges",9244,83,81,75,80,73,77,false,477,213,255,9,79.31,8.87,105,0,0,0
+142,en,"Talent show acts",9256,81,89,80,79,78,84,true,476,214,248,14,81.24,7.60,127,0,0,0
+143,en,"Theme park rides",9255,71,92,58,89,60,86,true,477,205,258,14,72.70,7.26,145,0,0,0
+144,en,"Escape room puzzles",9246,88,82,85,76,83,77,true,476,237,206,33,78.51,4.67,206,0,0,0
+145,en,"Documentary subjects",9260,94,84,88,80,85,82,true,476,235,222,19,84.57,8.76,119,0,0,0
+146,en,"Sound effects for a radio drama",9253,77,88,77,79,79,80,true,476,219,234,23,83.88,8.17,129,0,0,0
+147,en,"Instruments for a live band",9256,88,73,83,75,80,73,true,476,234,230,12,73.84,11.19,105,0,0,0
+148,en,"Music festival genres",9234,91,89,85,83,84,83,true,477,242,205,30,81.83,6.01,167,0,0,0
+149,en,"Music video locations",9243,93,76,91,74,90,75,true,476,214,240,22,83.06,7.06,150,0,0,0
+150,en,"Names for a new band",9248,88,91,83,88,84,93,true,477,227,229,21,85.32,5.07,191,0,0,0
+151,en,"Music for an adventure film",9253,86,80,80,79,79,75,true,476,239,224,13,78.21,10.95,79,0,0,0
+152,en,"Songwriting themes",9255,85,84,83,83,85,82,true,476,225,233,18,83.69,5.71,167,0,0,0
+153,en,"Supplies for an artist's studio",9238,78,75,92,70,89,70,true,476,220,245,11,79.83,8.30,125,0,0,0
+154,en,"Collections for a museum",9238,87,84,90,81,89,82,true,476,223,234,19,85.11,7.86,130,0,0,0
+155,en,"Subjects for a photography exhibition",9244,71,95,77,85,78,84,true,476,234,215,27,83.76,5.09,187,0,0,0
+156,en,"Materials for a public sculpture",9252,90,79,84,77,85,80,true,476,230,220,26,78.82,5.24,189,0,0,0
+157,en,"Illusions for a magic show",9245,86,88,79,83,81,84,true,476,224,238,14,83.73,8.32,119,0,0,0
+158,en,"Themes for a city mural",9249,87,91,87,86,89,91,true,476,200,237,39,88.91,3.34,278,0,0,0
+159,en,"Clues for a detective novel",9236,87,76,85,75,87,77,true,477,233,216,28,83.11,5.20,192,0,0,0
+160,en,"Superpowers for a new hero",9256,76,86,67,73,62,73,true,477,246,214,17,72.91,11.73,91,0,0,0
+161,en,"Treasures in a wizard's vault",9248,90,88,79,72,76,73,true,476,214,248,14,76.60,11.19,101,0,0,0
+162,en,"Traits for a legendary dragon",9254,80,97,70,88,69,84,true,476,212,247,17,75.33,12.71,88,0,0,0
+163,en,"Rooms in a fairy-tale castle",9259,94,77,84,59,81,55,true,476,227,239,10,68.76,12.57,71,0,0,0
+164,en,"Creatures for a magical sanctuary",9251,89,93,86,86,87,88,true,476,237,214,25,87.76,5.24,200,0,0,0
+165,en,"Classes at a school of magic",9256,93,74,91,72,88,75,true,476,216,244,16,80.28,8.42,132,0,0,0
+166,en,"Quests for a band of adventurers",9250,86,93,80,81,79,80,true,476,238,225,13,77.45,9.21,117,0,0,0
+167,en,"Ways to travel through a fantasy world",9254,74,91,72,89,72,85,true,476,232,223,21,76.91,8.47,125,0,0,0
+168,en,"Crew for an interstellar voyage",9237,68,65,74,81,75,81,false,476,223,233,20,78.96,10.14,110,0,0,0
+169,en,"Upgrades for a starship",9253,94,89,86,80,87,80,true,476,236,219,21,78.92,10.64,109,0,0,0
+170,en,"Planets to explore",9234,78,95,74,86,77,84,true,476,245,213,18,81.85,5.74,174,0,0,0
+171,en,"Gifts for first contact with aliens",9247,83,79,79,72,76,75,true,476,247,216,13,75.97,9.76,99,0,0,0
+172,en,"Robots for a lunar colony",9238,75,95,73,90,71,89,true,476,221,235,20,78.63,11.02,99,0,0,0
+173,en,"Destinations for a time machine",9236,93,74,87,66,86,68,true,476,219,242,15,79.78,14.09,74,0,0,0
+174,en,"Features for a secret underground base",9235,78,72,67,66,64,63,true,476,230,233,13,66.44,10.31,102,0,0,0
+175,en,"Tiny everyday wins",9239,92,89,88,92,91,93,false,476,216,233,27,89.19,5.88,164,0,0,0
+176,en,"The ultimate morning routine",9259,91,48,88,49,83,49,true,476,225,229,22,69.98,10.10,98,0,0,0
+177,en,"Things to get for free for life",9252,66,90,60,86,57,82,true,477,241,228,8,65.88,16.19,62,0,0,0
+178,en,"Pocket-sized everyday essentials",9239,85,67,81,70,79,66,true,476,239,222,15,71.29,11.51,83,0,0,0
+179,en,"Excuses for being late",9237,80,87,76,81,78,78,false,476,205,239,32,76.48,5.24,194,0,0,0
+180,en,"Qualities of a great roommate",9235,84,89,80,84,80,82,true,476,239,223,14,82.26,7.12,141,0,0,0
+181,en,"Ways to cheer up a friend",9234,92,91,85,84,86,84,true,476,223,231,22,83.37,6.63,152,0,0,0
+182,en,"Gifts for someone who has everything",9258,84,93,76,84,74,83,true,476,236,221,19,79.94,8.86,124,0,0,0
+183,en,"First date conversation starters",9258,92,86,85,80,86,82,true,476,226,210,40,85.09,3.58,262,0,0,0
+184,en,"Rules for the family group chat",9240,95,62,86,62,83,67,true,476,211,240,25,76.55,6.43,150,1,0,1
+185,en,"Jobs to try for a day",9236,91,74,95,78,96,79,true,476,233,236,7,85.56,8.65,116,0,0,0
+186,en,"Perks at the perfect workplace",9241,85,88,70,79,69,79,true,476,245,221,10,77.69,10.23,93,0,0,0
+187,en,"Ways to rescue a dull meeting",9257,89,70,77,61,77,58,true,477,242,216,19,68.50,10.02,97,0,0,0
+188,en,"The ideal home office",9237,78,88,75,80,74,79,true,476,233,230,13,76.65,9.28,107,0,0,0
+189,en,"Subjects every school should teach",9241,77,91,74,86,75,87,true,476,231,226,19,84.78,9.96,105,0,0,0
+190,en,"Dream classroom features",9258,86,72,80,71,80,68,true,477,239,229,9,78.35,10.82,109,0,0,0
+191,en,"Clubs to start at school",9235,76,92,77,86,81,85,true,476,213,228,35,82.46,4.92,195,0,0,0
+192,en,"Changes a student council could make",9244,91,78,85,76,84,76,true,476,224,226,26,83.01,6.03,143,0,0,0
+193,en,"School bag essentials",9255,74,73,77,78,75,78,false,476,223,240,13,74.57,9.97,107,0,0,0
+194,en,"Features of a dream home",9238,81,89,76,81,78,81,true,476,222,242,12,80.62,9.51,107,0,0,0
+195,en,"The perfect setup for a good night’s sleep",9237,84,87,84,81,85,78,false,477,223,235,19,83.13,8.41,112,0,0,0
+196,en,"First apartment essentials",9234,82,51,79,59,75,60,true,476,228,232,16,72.41,12.09,82,0,0,0
+197,en,"Chores worth outsourcing",9247,69,82,59,65,52,61,true,476,213,253,10,61.87,12.87,87,0,0,0
+198,en,"Plants for a balcony garden",9240,91,78,83,83,84,87,false,476,221,217,38,81.54,5.06,202,0,0,0
+199,en,"Animals to spot on a wildlife camera",9245,93,90,88,90,97,90,true,476,218,235,23,91.56,5.13,193,0,0,0
+200,en,"A backyard haven for wildlife",9239,73,96,67,91,70,89,true,476,245,202,29,80.31,7.13,148,0,0,0
+201,en,"Nature sounds to wake up to",9246,90,58,87,71,83,71,true,476,236,232,8,74.52,13.80,76,2,0,1
+202,en,"Animal abilities you wish you had",9237,91,85,87,69,86,69,true,476,216,244,16,77.66,11.79,88,0,0,0
+203,en,"Phone features worth paying for",9245,70,87,65,86,65,84,true,476,210,258,8,75.02,12.35,86,0,0,0
+204,en,"Jobs for a household robot",9245,94,74,82,60,73,60,true,476,227,238,11,64.73,9.62,101,0,0,0
+205,en,"Notifications you actually want",9253,82,87,75,80,74,77,true,477,222,240,15,78.74,8.74,113,0,0,0
+206,en,"Features for a neighborhood app",9247,86,85,79,87,81,83,false,476,235,226,15,81.28,10.31,110,0,0,0
+207,en,"Public spaces every city needs",9241,84,94,85,91,86,92,true,477,238,218,21,86.18,6.82,161,0,0,0
+208,en,"Laws for a country of your own",9250,93,67,87,73,86,77,true,476,232,222,22,82.52,7.00,128,0,0,0
+209,en,"Things to borrow from a community library",9260,86,83,82,78,80,77,true,477,236,220,21,80.51,7.74,132,1,0,1

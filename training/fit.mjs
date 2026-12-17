@@ -30,8 +30,7 @@ const data = corpus.map((c, id) => {
   labels.forEach(label => assert.match(label, /^[0-9]{4}[a-z]$/))
   const roles = labels.map(x => x.charCodeAt(4) - 97)
   assert.ok(new Set(roles).size >= 2)
-  const tiers = names.map(name => c.groups.findIndex(g => g.includes(name)))
-  return { key, roles, tiers, interactions, weights:c.criteria.map(k => k.weight),
+  return { key, roles, interactions, weights:c.criteria.map(k => k.weight),
     values:labels.map(x => Array.from(x.slice(0,4), digit => Number(digit)/9)), matches:[] }
 })
 
@@ -120,19 +119,19 @@ function solve(a, penalty) {
   }
 }
 
-// Each column maps to a feature of the second-stage regression. The last
-// draw group is the reference. This stage never uses previous judge scores.
-function basis(cat, model, i) {
-  return [i<32?1:0,...model.map(w=>w[i]/scale),
-    ...[0,1,2].map(k=>+(cat.tiers[i]===k)), +(i===32), +(i===33)]
+// Calibrate from the four predictions and two role features only. The
+// catalog's draw buckets control sampling and never enter this regression.
+function basis(model, i) {
+  return [i<32?1:0,...model.map(w=>w[i]/scale), +(i===32), +(i===33)]
 }
 const dot=(x,y)=>x.reduce((out,v,i)=>out+v*y[i],0)
 function calibrate(models, evaluationOnly=false) {
-  const gram=Array.from({length:10},()=>new Float64Array(11))
+  const columns = basis(models[0],0).length
+  const gram=Array.from({length:columns},()=>new Float64Array(columns+1))
   function observe(x,y) {
-    for (let i=0;i<10;i++) {
-      for (let j=0;j<10;j++) gram[i][j]+=x[i]*x[j]
-      gram[i][10]+=x[i]*y
+    for (let i=0;i<columns;i++) {
+      for (let j=0;j<columns;j++) gram[i][j]+=x[i]*x[j]
+      gram[i][columns]+=x[i]*y
     }
   }
   for (const [id,t,left,right,a,b] of calibration) {
@@ -145,9 +144,9 @@ function calibrate(models, evaluationOnly=false) {
     assert.ok(+t<9000)
     assert.deepEqual(match.pair.map(p=>p.encoded),[left,right])
     const xy=match.pair.map((row,j)=>{
-      const x=Array(10).fill(0)
+      const x=Array(columns).fill(0)
       row.x.forEach((quantity,i)=>{
-        if (quantity) basis(cat,model,i).forEach((v,h)=>x[h]+=quantity*v)
+        if (quantity) basis(model,i).forEach((v,h)=>x[h]+=quantity*v)
       })
       const predicted=dot(x.slice(1,5),cat.weights)/100
       const y=Number([a,b][j])/100-predicted
@@ -158,10 +157,10 @@ function calibrate(models, evaluationOnly=false) {
     observe(xy[0].x.map((v,i)=>v-xy[1].x[i]),xy[0].y-xy[1].y)
   }
   solve(gram,0.35)
-  const adjustment=gram.map(row=>row[10])
+  const adjustment=gram.map(row=>row[columns])
   // Fold the shared correction into category weights. Runtime inputs are unchanged.
-  return models.map((model,id)=>model.map(w=>w.map((v,i)=>
-    quantize(v/scale+dot(basis(data[id],model,i),adjustment)))))
+  return models.map(model=>model.map(w=>w.map((v,i)=>
+    quantize(v/scale+dot(basis(model,i),adjustment)))))
 }
 
 function points(cat, values) {

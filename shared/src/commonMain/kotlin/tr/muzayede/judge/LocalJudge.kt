@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
  * A deterministic offline rubric. Presets use editorial item profiles, while custom
  * lists use only the topic and wording. No player data or randomness is involved.
  */
-internal object LocalJudge {
+object LocalJudge {
     private val englishCriteria = listOf(
         Criterion("Theme match", 30), Criterion("Word variety", 25),
         Criterion("Sound harmony", 20), Criterion("Distinct initials", 25)

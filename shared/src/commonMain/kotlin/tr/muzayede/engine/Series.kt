@@ -11,7 +11,7 @@ import tr.muzayede.judge.Verdict
 data class Round(
     val game: Game,
     val verdict: Verdict,
-    @EncodeDefault val time: Long = System.currentTimeMillis(),
+    @EncodeDefault val time: Long = tr.muzayede.currentTime(),
     val criteria: List<tr.muzayede.judge.Criterion> = emptyList(),
     val automatic: Int = 0
 ) {

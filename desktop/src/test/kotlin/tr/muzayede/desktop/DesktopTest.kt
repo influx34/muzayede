@@ -1,0 +1,120 @@
+package tr.muzayede.desktop
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import java.io.File
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import tr.muzayede.R
+import tr.muzayede.data.DesktopStore
+import tr.muzayede.data.Options
+import tr.muzayede.engine.Phase
+import tr.muzayede.ui.*
+
+class DesktopTest {
+    @get:Rule val folder = TemporaryFolder()
+    private fun store() = DesktopStore(folder.root.toPath())
+
+    private suspend fun ArenaController.waitUntil(done: (MuzayedeState) -> Boolean): MuzayedeState {
+        val ready = withTimeout(10_000L) {
+            state.first { it.error != null || (it.loading == null && done(it)) }
+        }
+        assertNull(ready.error)
+        return ready
+    }
+
+    @Test fun languageResourcesAndSavedSettings() = runBlocking {
+        val db = store()
+        assertEquals(105, db.categories("tr").size)
+        assertEquals(105, db.categories("en").size)
+        assertNotNull(db.model())
+        assertEquals("Ürün 2 / 8", Copy("tr")(R.string.item_number, 2, 8))
+        assertEquals("1 pt", Copy("en").quantity(R.plurals.amount, 1, 1))
+        assertEquals("9 pts", Copy("en").quantity(R.plurals.amount, 9, 9))
+        val options = Options(false, "", "tr")
+        db.preferences(options)
+        assertEquals(options, store().options())
+    }
+
+    @Test fun secondWindowCannotClobberANewerSave() = runBlocking {
+        val writer = store()
+        val other = store()
+        writer.options()
+        other.options()
+        writer.preferences(Options(false, "", "en"))
+        val stale = runCatching { other.preferences(Options(true, "", "tr")) }
+        assertTrue(stale.exceptionOrNull() is IllegalStateException)
+        assertEquals(Options(false, "", "en"), store().options())
+    }
+
+    @Test fun saveResumeAndCompleteTournamentWithOfflineJudge() = runBlocking {
+        val first = ArenaController(store(), this, ::Copy)
+        first.waitUntil { it.categories.isNotEmpty() }
+        first.setup(true)
+        first.start()
+        val game = first.waitUntil { it.page == Page.PLAY }.session!!.match!!.game
+        first.bid(game, 1)
+        val after = first.waitUntil { it.session?.match?.game?.canSell == true }
+        val second = ArenaController(store(), this, ::Copy)
+        assertEquals(after.session, second.waitUntil { it.page == Page.PLAY }.session)
+        repeat(32) {
+            val s = second.state.value
+            val match = s.session?.match ?: return@repeat
+            val g = match.game
+            when {
+                match.pending != null -> second.arrived(match)
+                g.canSell -> second.sell(g)
+                g.phase == Phase.AUCTION -> second.bid(g, 1)
+                else -> error("Unexpected phase")
+            }
+            second.waitUntil { it.session?.match != match }
+        }
+        val round = second.waitUntil { it.page == Page.RESULT }.round!!
+        assertTrue(round.verdict.onDevice)
+        second.endSeries()
+        second.waitUntil { it.session == null }
+        val saved = store()
+        saved.options()
+        assertNull(saved.restore())
+        assertEquals(round, saved.history().single { it.round != null }.round)
+        assertEquals(listOf(round), saved.history().single { it.series != null }.series!!.rounds)
+        assertEquals(game.pool.toSet(), saved.recent(game.category))
+    }
+
+    @Suppress("DEPRECATION")
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test fun renderWideAndNarrowDesktop() = runBlocking {
+        val controller = ArenaController(store(), this, ::Copy)
+        val start = controller.waitUntil { it.categories.isNotEmpty() }
+        controller.setup(false)
+        val setup = controller.state.value
+        controller.start()
+        val play = controller.waitUntil { it.page == Page.PLAY }
+        val outputs = File("build/reports/ui").apply { mkdirs() }
+        for (page in listOf(start, setup, play)) for (width in listOf(1120, 510)) {
+            val scene = ImageComposeScene(width = width, height = 700) {
+                CompositionLocalProvider(
+                    LocalCopy provides rememberCopy(page.options.language),
+                    LocalBidShortcuts provides BidShortcuts(),
+                    LocalDesktop provides true
+                ) { MuzayedeApp(page, controller) }
+            }
+            try {
+                scene.render(0L).close()
+                scene.render(100_000_000L).close()
+                scene.render(800_000_000L).use { image ->
+                    image.encodeToData()!!.use { png ->
+                        assertTrue(png.size > 1000)
+                        File(outputs, page.page.name + "-" + width + ".png").writeBytes(png.bytes)
+                    }
+                }
+            } finally {
+                scene.close()
+            }
+        }
+    }
+}
