@@ -1,0 +1,56 @@
+name: Publish web game
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'app/src/main/assets/**'
+      - 'app/src/main/res/raw/gavel.wav'
+      - 'shared/**'
+      - 'web/**'
+      - 'scripts/web*.mjs'
+      - 'training/parity.csv'
+      - 'gradle/**'
+      - 'settings.gradle'
+      - 'build.gradle'
+
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ./gradlew --no-daemon :shared:compileProductionExecutableKotlinJs
+      - run: node scripts/web.mjs && node scripts/web-test.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4

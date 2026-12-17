@@ -1,0 +1,17 @@
+# Müzayede on the web
+
+Open [Play](https://influx34.github.io/muzayede/) to play on one screen with two people. On iPhone, open the page in Safari, tap Share, choose **Add to Home Screen**, enable **Open as Web App** if shown and tap **Add**. Launch the new icon once while online. Check **Settings → Ready to play offline** before disconnecting. Saved games belong to this browser or installed web app on this device. Clearing website data can remove them.
+
+The web app uses the same Kotlin engine, trained model and catalogs as Android and desktop. The mobile interface runs as HTML, CSS and browser JavaScript. Custom games take a manual list. Nothing about bids, names, games or lineup preferences gets uploaded. The service worker caches a versioned set of local assets under the repository path. Close all open game windows and reopen while online to pick up a new release.
+
+## Local preview
+
+From the project root, with JDK 17 and Node.js 22 or later:
+
+```sh
+./gradlew :shared:compileProductionExecutableKotlinJs
+node scripts/web.mjs
+node scripts/web-test.mjs
+```
+
+Serve `build/site` through a loopback HTTP server for development or HTTPS for deployment. Opening individual files from disk cannot install the offline cache. The web test replays the same 420 lineup checks as the JVM suite and exercises auctions, free transfers and custom lists.
