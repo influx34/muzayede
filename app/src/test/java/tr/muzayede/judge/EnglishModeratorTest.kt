@@ -45,22 +45,22 @@ class EnglishModeratorTest {
                     assertEquals(title, 4, review.scores.size)
                     assertTrue(title, review.scores.indices.all { review.scores[it] in 0..category.criteria[it].weight })
                     assertTrue(title, review.total in 0..100)
-                    assertTrue(title, review.strength.contains("points"))
-                    assertTrue(title, review.weakness.isNotBlank())
-                    assertTrue(title, items.any { review.comment.contains(it) })
+                    val info = review.highlights(category.criteria)
+                    assertTrue(title, info.strength.isNotBlank())
+                    assertTrue(title, info.weakness.isNotBlank())
                 }
             }
         }
     }
 
-    @Test fun englishPlayerAndPickOrderDoNotChangeScoresOrComments() = runBlocking {
+    @Test fun englishPlayerAndPickOrderDoNotChangeScoring() = runBlocking {
         val offline = Moderator("", "en")
         val rosters = listOf(listOf("Eggs","Toast"),listOf("Lasagna","Avocado"))
         val original = offline.judge(english, rosters)
         val swapped = offline.judge(english, rosters.map { it.reversed() }.reversed())
         assertEquals(original.reviews, swapped.reviews.reversed())
         assertTrue(original.reviews[0].total > original.reviews[1].total)
-        assertTrue(original.reviews.all { "judges" in it.comment })
+        assertTrue(original.reviews.all { it.highlights(english.criteria).strength.contains("/") })
     }
 
     @Test fun languageSurvivesSerializationAndLegacyCategoriesRemainPlayable() {
@@ -80,7 +80,7 @@ class EnglishModeratorTest {
         assertEquals("en", plan.category.language)
         assertEquals("Theme match", plan.category.criteria.first().name)
         val verdict = offline.judge(plan.category, plan.pool.chunked(2))
-        assertTrue(verdict.reviews.all { it.strength.contains("points") })
+        assertTrue(verdict.reviews.all { it.highlights(plan.category.criteria).strength.contains("/") })
         val failure = assertThrows(IllegalArgumentException::class.java) {
             runBlocking { offline.plan("Favorite treats", null, items, 6, emptySet()) }
         }

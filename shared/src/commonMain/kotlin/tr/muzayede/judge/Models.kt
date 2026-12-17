@@ -21,15 +21,25 @@ data class Category(
 data class Plan(val category: Category, val pool: List<String>, val online: Boolean)
 
 @Serializable
-data class Review(
-    val scores: List<Int>,
-    val strength: String,
-    val weakness: String,
-    val comment: String
-) {
-    // The app calculates totals and the winner independently.
+data class Review(val scores: List<Int>) {
     val total: Int get() = scores.sum()
+
+    /** Compare earned fractions, so 14/20 outranks 17/30. Read only the saved scores. */
+    fun highlights(criteria: List<Criterion>): Highlights {
+        if (criteria.size != scores.size || criteria.isEmpty() || criteria.any { it.weight <= 0 }) {
+            return Highlights("—", "—")
+        }
+        val ratios = scores.indices.map { scores[it].toDouble() / criteria[it].weight }
+        val high = ratios.max()
+        val low = ratios.min()
+        fun describe(value: Double) = ratios.indices.filter { ratios[it] == value }
+            .joinToString("\n") { i -> criteria[i].name + " · " + scores[i] + "/" + criteria[i].weight }
+        return Highlights(if (high == 0.0) "—" else describe(high), if (high == low) "—" else describe(low))
+    }
 }
+
+@Serializable
+data class Highlights(val strength: String, val weakness: String)
 
 @Serializable
 data class Verdict(

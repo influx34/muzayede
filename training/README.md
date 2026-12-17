@@ -1,6 +1,6 @@
 # On-device judge
 
-Müzayede ships a compact regression model for the 210 built-in categories. It computes four scores from the completed lineup. The game rounds the total once and assigns outstanding points to the largest fractional remainders to determine the result. Commentary comes from a separate local template system. The model cannot generate text.
+Müzayede ships a compact regression model for the 210 built-in categories. It computes four scores from the completed lineup. The game rounds the total once and assigns outstanding points to the largest fractional remainders to determine the result. The scorecard highlights the highest and lowest fractions of available points. Saved games use their original scores.
 
 ## How the labels were made
 

@@ -51,8 +51,8 @@
     <string name="round_result">"Round results"</string>
     <string name="grand_final">"Final results"</string>
     <string name="level_score">"Both lineups scored the same"</string>
-    <string name="strength">"Strongest point"</string>
-    <string name="improve">"Room to improve"</string>
+    <string name="strength">"Strength"</string>
+    <string name="weakness">"Weakness"</string>
     <string name="standings">"Standings"</string>
     <string name="back_history">"Back to history"</string>
     <string name="tie_round">"Tiebreaker"</string>

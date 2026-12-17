@@ -11,6 +11,10 @@ const parity = readFileSync(new URL('../training/parity.csv',import.meta.url),'u
 const start = (category,capacity=5,budget=20) => act('planStart',{
   category, capacity, budget, language:category.language||'tr', names:['Alex','Sam']
 }).game
+assert.deepEqual(act('highlights',{
+  review:{scores:[17,12,13,14],comment:'Old text',weakness:'Obsolete'},
+  criteria:[30,30,20,20].map((weight,i)=>({name:'C'+i,weight}))
+}),{strength:'C3 · 14/20',weakness:'C1 · 12/30'})
 assert.equal(cats.length,210)
 for (const [id,category] of cats.entries()) {
   let game = start(category)

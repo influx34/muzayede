@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
 import tr.muzayede.engine.Game
 import tr.muzayede.engine.Round
 import tr.muzayede.engine.Series
@@ -63,7 +64,7 @@ class MuzayedeStore(private val context: Context, name: String = "muzayede.db") 
 
     override fun restore(): Session? =
         readableDatabase.rawQuery("SELECT body FROM current_game WHERE id=1", null).use {
-            if (it.moveToFirst()) Json.decodeFromString<Session>(it.getString(0)) else null
+            if (it.moveToFirst()) savedGameJson.decodeFromString<Session>(it.getString(0)) else null
         }
 
     override fun recent(title: String): Set<String> =
@@ -76,8 +77,8 @@ class MuzayedeStore(private val context: Context, name: String = "muzayede.db") 
             while (it.moveToNext()) {
                 val id = it.getLong(0)
                 val body = it.getString(2)
-                add(if (it.getInt(1) == 0) Record(id, round = Json.decodeFromString<Round>(body))
-                    else Record(id, series = Json.decodeFromString<Series>(body)))
+                add(if (it.getInt(1) == 0) Record(id, round = savedGameJson.decodeFromString<Round>(body))
+                    else Record(id, series = savedGameJson.decodeFromString<Series>(body)))
             }
         }
     }
@@ -101,3 +102,6 @@ class MuzayedeStore(private val context: Context, name: String = "muzayede.db") 
         }
     }
 }
+
+// Results written before 1.3 also contained pre-rendered feedback. Only their scores matter.
+internal val savedGameJson = Json { ignoreUnknownKeys = true }

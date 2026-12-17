@@ -53,6 +53,11 @@ private fun action(name: String, payload: String): String {
         val game = Engine.start(request.names, request.budget, request.capacity, plan.category.title, plan.pool)
         return json.encodeToString(Started(game, plan.category))
     }
+    if (name == "highlights") {
+        val review = json.decodeFromJsonElement<Review>(data.getValue("review"))
+        val criteria = json.decodeFromJsonElement<List<Criterion>>(data.getValue("criteria"))
+        return json.encodeToString(review.highlights(criteria))
+    }
     val game = json.decodeFromJsonElement<Game>(data.getValue("game"))
     if (name == "judge") {
         require(game.phase == Phase.FINISHED)

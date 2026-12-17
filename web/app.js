@@ -399,6 +399,7 @@ function result(round,from) {
   selected=round
   archive=from
   const {title,names,verdict,criteria,scores,rosters}=round, side=winner(scores)
+  const details=verdict.reviews.map(review=>engine('highlights',{review,criteria}))
   const delta=Math.abs(scores[0]-scores[1])
   const name=i=>escape(names[i])
   const summary=side<0?t('Berabere!','It’s a tie!'):name(side)+t(' kazandı!',' wins!')
@@ -418,9 +419,8 @@ function result(round,from) {
       ${round.automatic?`<p class="auto">${name(round.finalSide)} · ${round.automatic} ${t('ücretsiz aktarım','automatic free transfer'+(round.automatic>1?'s':''))}</p>`:''}
       ${sides(i=>`<section class="panel p${i} feedback"><h2 class="accent">${name(i)}</h2>
         <ul>${rosters[i].map(x=>`<li>${escape(x)}</li>`).join('')}</ul>
-        <b>${escape(verdict.reviews[i].comment)}</b>
-        <small class="green">${t('Güçlü yön','Strength')}</small><p>${escape(verdict.reviews[i].strength)}</p>
-        <small class="gold">${t('Geliştirilebilir','Room to improve')}</small><p>${escape(verdict.reviews[i].weakness)}</p>
+        <small class="green">${t('Güçlü yön','Strength')}</small><p>${escape(details[i].strength)}</p>
+        <small class="gold">${t('Zayıf yön','Weakness')}</small><p>${escape(details[i].weakness)}</p>
       </section>`)}
     </div>
     <div class="stack">${from==='live'?btn('next',t('Yeni tur','Next round'),'Play','primary')+btn('standings',t('Puan durumu','Standings'),'Cup'):

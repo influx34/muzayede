@@ -45,8 +45,8 @@ class CatalogTest {
                         assertTrue(title, points in 0..category.criteria[i].weight)
                     }
                     assertTrue(title, review.total in 0..100)
-                    assertTrue(title, review.strength.isNotBlank() && review.weakness.isNotBlank())
-                    assertTrue(title, review.comment.isNotBlank())
+                    val info = review.highlights(category.criteria)
+                    assertTrue(title, info.strength.isNotBlank() && info.weakness.isNotBlank())
                 }
             }
         }

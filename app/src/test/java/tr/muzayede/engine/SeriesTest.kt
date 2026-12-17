@@ -35,8 +35,7 @@ class SeriesTest {
             assertEquals(Phase.FINISHED, game.phase)
         }
         fun review(points: Int) = Review(
-            List(4) { points / 4 + if (it < points % 4) 1 else 0 },
-            "Güçlü yön", "Zayıf yön", "Jüri yorumu"
+            List(4) { points / 4 + if (it < points % 4) 1 else 0 }
         )
         return Round(game, Verdict(listOf(review(a), review(b)), false), time)
     }

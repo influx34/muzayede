@@ -104,9 +104,7 @@ class LineupModel private constructor(private val entries: Map<List<Byte>, Weigh
             val extra = predicted.sum().roundToInt() - scores.sum()
             val byFraction = scores.indices.sortedByDescending { predicted[it] - scores[it] }
             byFraction.take(extra).forEach { scores[it]++ }
-            // Highlight the largest weighted contribution. ID order breaks ties consistently.
-            val best = picks.maxBy(scorer::strength)
-            LocalJudge.describe(category, scores, items[best])
+            Review(scores)
         }
         return Verdict(reviews, online = false, onDevice = true)
     }

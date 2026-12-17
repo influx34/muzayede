@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,7 +126,7 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
                 }
             }
             val card: @Composable (Int, Modifier) -> Unit = { i, modifier ->
-                val review=round.verdict.reviews[i]
+                val review = round.verdict.reviews[i].highlights(round.criteria)
                 if (!wide) Gap(14)
                 BoxCard(modifier, border=team(i).copy(.48f)) {
                     Text(g.names[i],color=team(i),fontSize=21.sp,fontWeight=FontWeight.Black)
@@ -142,11 +141,9 @@ fun Result(s: MuzayedeState, round: Round, vm: ArenaController) {
                     Gap(4)
                     Hint(review.strength)
                     Gap(10)
-                    Caption(ui(R.string.improve),Gold)
+                    Caption(ui(R.string.weakness),Gold)
                     Gap(4)
                     Hint(review.weakness)
-                    Gap(13)
-                    Text(review.comment,color=Paper,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Medium)
                 }
             }
 

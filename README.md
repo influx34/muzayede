@@ -50,7 +50,7 @@ The game checks multi-slot preset pools for individual picks that would force a 
 
 The **on-device judge** scores all 210 built-in categories without an internet connection. Its [66 KiB scoring model](training/README.md) learned from 200,000 simulated lineups. It predicts points for each criterion from the picks and the mix of roles they fill. Bids, budgets, player names and prior wins never enter the model.
 
-Everyone plays with the same built-in judge. Feedback uses local phrases tied to the category and strongest pick. Custom lists use a separate word game based on shared sounds, vocabulary and initials. Saved results retain their original scores.
+Everyone plays with the same built-in judge. Each scorecard lists the strongest and weakest criteria based on the fraction of available points earned. Custom lists use a separate word game based on shared sounds, vocabulary and initials. Saved results retain their original scores.
 
 On Android and desktop, the [optional generator](moderator/README.md) can fill an empty custom list through a server you configure. It receives only the category title, language and requested item count. All judging stays on your device. No provider key ships in the app.
 

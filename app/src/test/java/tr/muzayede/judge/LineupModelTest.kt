@@ -53,7 +53,7 @@ class LineupModelTest {
                     assertTrue(review.total in 0..100)
                     assertTrue(review.scores.size == 4)
                     assertTrue(review.scores.indices.all { review.scores[it] in 0..category.criteria[it].weight })
-                    assertTrue(picks[i].any { review.comment.contains(it) })
+                    assertFalse(Json.encodeToString(review).contains("comment"))
                 }
             }
         }

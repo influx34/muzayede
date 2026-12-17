@@ -139,7 +139,6 @@ object LocalJudge {
         val labels = category.criteria.map { it.name.key(lang) }
         val manual = category.groups.size == 1
         val signals: List<Double>
-        val focus: String
         if (manual) {
             // A custom list has no popularity profile. Both sides play the same word game.
             val topic = roots(title, lang)
@@ -152,7 +151,6 @@ object LocalJudge {
                 roster.indices.map { affinity(it) }.average(), 0.32 + 0.68 * richness,
                 0.35 + 0.65 * echo, 0.45 + 0.55 * initials
             )
-            focus = roster[roster.indices.maxBy { affinity(it) }]
         } else {
             val quality = groups.map { listOf(1.0, 0.81, 0.57, 0.27)[it] }
             val interest = groups.map { listOf(1.0, 0.73, 0.82, 0.45)[it] }.average()
@@ -179,118 +177,11 @@ object LocalJudge {
                     else -> 0.5 * fit + 0.5 * cohesion
                 }
             }
-            focus = roster[quality.indices.maxBy { quality[it] }]
         }
 
         val scores = category.criteria.mapIndexed { i, criterion ->
             (signals[i].coerceIn(0.0, 1.0) * criterion.weight).roundToInt()
         }
-        return describe(category, scores, focus)
-    }
-
-    /** Commentary stays local and cannot change the predicted points. */
-    fun describe(category: Category, scores: List<Int>, focus: String): Review {
-        val lang = category.language
-        val english = lang == "en"
-        val title = category.title.key(lang)
-        val manual = category.groups.size == 1
-        val labels = category.criteria.map { it.name.key(lang) }
-        val ratios = scores.indices.map { scores[it].toDouble() / category.criteria[it].weight }
-        val strongest = ratios.indices.maxBy { ratios[it] }
-        val weakest = ratios.indices.reversed().minBy { ratios[it] }
-        val best = category.criteria[strongest].name
-        val weak = category.criteria[weakest].name
-        if (english) {
-            val points = scores[strongest]
-            val limit = category.criteria[strongest].weight
-            val missed = category.criteria[weakest].weight - scores[weakest]
-            val strength = "“$best” stood out with $points out of $limit points."
-            val weakness = when {
-                scores.sum() == 100 -> "A perfect round. The real challenge is doing it twice!"
-                manual && weakest == 0 -> "Try a pick that shares a word with the category title."
-                manual && weakest == 2 -> "A repeated vowel across your picks could improve their sound harmony."
-                manual && weakest == 3 -> "Try more picks that start with different letters."
-                variety.containsMatchIn(labels[weakest]) -> "For more points in “$weak”, try picks that serve different roles."
-                harmony.containsMatchIn(labels[weakest]) -> "For “$weak”, pair your strongest pick with one that complements it."
-                originality.containsMatchIn(labels[weakest]) -> "Save a spot for a surprise to lift your score in “$weak”."
-                else -> "You left $missed ${if (missed == 1) "point" else "points"} on the table in “$weak”."
-            }
-            return Review(scores, strength, weakness, englishComment(title, focus, scores.sum()))
-        }
-        val strength = "“$best” öne çıktı. Bu başlıkta ${scores[strongest]}/${category.criteria[strongest].weight} puan aldın."
-        val weakness = when {
-            scores.sum() == 100 -> "Kusur aradık, bulamadık. Bu dengeyi korumak zor olacak!"
-            variety.containsMatchIn(labels[weakest]) -> "“$weak” için birbirinden daha uzak seçimleri dene."
-            harmony.containsMatchIn(labels[weakest]) -> "“$weak” için her seçimin yanına onu tamamlayan bir eş bul."
-            originality.containsMatchIn(labels[weakest]) -> "“$weak” için bir dahaki tura beklenmedik bir seçim sakla."
-            else -> "“$weak” biraz geride kaldı. Buradan ${category.criteria[weakest].weight - scores[weakest]} puan daha çıkabilirdi."
-        }
-        val comment = when {
-            "kahvalt" in title -> "“$focus” masada yerini alınca jüri ikinci çayı söyledi!"
-            "ada" in title && "ıssız" in title -> "“$focus” tamam. Peki dönüş için salı kim yapıyor?"
-            "film" in title || "dizi" in title || "aktör" in title ->
-                "“$focus” için önden iki koltuk ayırdık. Fragman ne zaman?"
-            "süper güç" in title -> "“$focus” için pelerin ölçüsü aldık. Yan etkileri kim test edecek?"
-            "tatil" in title -> "“$focus” dediğin an jüri valizleri çıkardı!"
-            "evin özellikleri" in title -> "“$focus” için anahtarı nereye bıraktın? Jüri taşınmaya hazır."
-            "meslek" in title -> "“$focus” için ilk iş görüşmen burada. Kahveyi nasıl alırsın?"
-            "oyuncak" in title -> "“$focus” görünce jüri teneffüse çıktı!"
-            foodTitle.containsMatchIn(title) ->
-                "“$focus” derken not kâğıdına tarif yazmaya başladık!"
-            scores.sum() >= 85 -> "“$focus” alkışı kaptı. Jüri ayakta, tokmak havada!"
-            scores.sum() >= 70 -> "“$focus” jürinin diline dolandı. Bir tur daha desek?"
-            else -> "“$focus” için jüri ikiye bölündü. Tokmağın bile fikri var!"
-        }
-        return Review(scores, strength, weakness, comment)
-    }
-
-    private fun englishComment(title: String, pick: String, total: Int): String = when {
-        "roommate" in title || "apartment" in title || "dream home" in title ->
-            "With “$pick” on the list, the panel is already arguing over bedrooms."
-        "meeting" in title || "workplace" in title || "office" in title ->
-            "We voted for “$pick” before anyone could schedule a follow-up meeting."
-        "jobs" in title || "chore" in title -> "“$pick” goes on the résumé. Can you start Monday?"
-        "classroom" in title || "school" in title || "student" in title ->
-            "The bell rang five minutes ago and the judges are still discussing “$pick”."
-        "phone" in title || "notifications" in title || "app" in title.split(' ') ->
-            "Our panel tried “$pick” once and immediately pinned it to the home screen."
-        "wildlife" in title || "animal abilities" in title ->
-            "“$pick” caught our eye. Nobody on the panel remembered to bring binoculars."
-        "morning" in title || "wake up" in title -> "“$pick” just beat the snooze button by a landslide."
-        "country" in title || "public spaces" in title ->
-            "The votes are in. “$pick” has landed a spot on the mayor's desk."
-        "group chat" in title || "conversation" in title || "friend" in title ->
-            "The judges are still typing their replies to “$pick”."
-        "excuses" in title -> "“$pick” bought you five extra minutes. Use them wisely!"
-        "library" in title -> "“$pick” already has a waiting list. Bring it back on time!"
-        "breakfast" in title -> "“$pick” got the judges out of bed before the alarm!"
-        "pizza" in title -> "We were going to share “$pick”. Then someone hid the pizza cutter."
-        "dessert" in title || "ice cream" in title -> "The judges made room for “$pick”. The diet starts tomorrow."
-        englishFood.containsMatchIn(title) -> "The judges wrote down “$pick” on the back of the score sheet. They want the recipe!"
-        "soccer" in title -> "“$pick” made the starting lineup before the coach finished the team talk."
-        "sport" in title || "team" in title -> "“$pick” had the whole bench on its feet!"
-        "island" in title || "beach" in title -> "One mention of “$pick” and the judges put their out-of-office replies on."
-        "camping" in title || "hike" in title -> "We packed “$pick” first. Who remembered the tent?"
-        "mural" in title || "museum" in title || "sculpture" in title || "artist" in title || "exhibition" in title ->
-            "We gave “$pick” a spotlight and a velvet rope. Please keep your hands off the exhibit."
-        "city" in title || "trip" in title || "resort" in title || "layover" in title || "souvenir" in title ->
-            "We heard “$pick” and started checking ticket prices."
-        "superpower" in title -> "“$pick” made the cut. Now we just need your cape size."
-        "band of adventurers" in title -> "“$pick” made the quest board. The tavern is taking bets."
-        "band" in title || "music" in title || "song" in title ->
-            "The judges want an encore for “$pick”. Someone plug the speakers back in!"
-        "film" in title || "movie" in title || "documentary" in title ->
-            "We saved a front-row seat for “$pick”. When does the trailer drop?"
-        "show" in title || "stage" in title -> "“$pick” stole the show. The stage crew wants a raise."
-        "escape room" in title -> "“$pick” had the judges stumped. Is there a hint button?"
-        "theme park" in title -> "We tried “$pick” twice. That second lap was strictly for research."
-        "planet" in title || "alien" in title || "lunar" in title || "starship" in title || "interstellar" in title ->
-            "Mission control just cleared “$pick” for launch. Fingers crossed!"
-        "magic" in title || "dragon" in title || "wizard" in title || "fantasy" in title || "castle" in title ->
-            "“$pick” is going straight into the legend. The bard is already looking for a rhyme."
-        "detective" in title || "mystery" in title -> "We circled “$pick” twice. Even the detective wants a second look."
-        total >= 85 -> "“$pick” earned a standing ovation. Even the gavel took a bow."
-        total >= 70 -> "“$pick” had the judges asking for another round."
-        else -> "“$pick” split the panel. The gavel is keeping its opinion to itself."
+        return Review(scores)
     }
 }

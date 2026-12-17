@@ -52,7 +52,7 @@
     <string name="grand_final">"Büyük final"</string>
     <string name="level_score">"İki kadro da aynı puanı aldı"</string>
     <string name="strength">"Güçlü yön"</string>
-    <string name="improve">"Geliştirebileceğin yön"</string>
+    <string name="weakness">"Zayıf yön"</string>
     <string name="standings">"Seri tablosu"</string>
     <string name="back_history">"Geçmişe dön"</string>
     <string name="tie_round">"Final turu"</string>

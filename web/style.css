@@ -201,7 +201,7 @@ tr>:not(:first-child) { text-align:right; font-weight:750 }
 .feedback { gap:9px }
 .feedback ul { padding:0 0 10px 18px; border-bottom:1px solid var(--edge) }
 .feedback li::marker { color:var(--accent) }
-.feedback p { color:var(--paper); font-size:.92rem }
+.feedback p { white-space:pre-line; color:var(--paper); font-size:.92rem }
 .feedback small { margin-top:6px }
 .auto { font-size:.87rem; text-align:center }
 .entry { justify-content:flex-start; text-align:left; padding:16px }
