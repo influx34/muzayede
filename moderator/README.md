@@ -1,8 +1,8 @@
-# Optional AI moderator
+# Optional custom item generator
 
-The game runs offline by default. The app selects items from its built-in catalog and scores the final rosters on the device. Leave the server address empty to keep it that way. For an offline custom round, enter enough distinct items to fill both rosters.
+The game runs offline by default. Leave the server address empty to use the built-in catalogs and the [on-device scoring model](../training/README.md). For an offline custom round, enter enough distinct items to fill both rosters. Custom lists use local word-based rules.
 
-This service adds category generation and model-written reviews. It calls a model provider over HTTPS and keeps the provider key on the server. The Android app still manages the auction, validates the scores and decides the winner. The server never receives individual bids.
+Version 1.2 uses this service only to fill an empty custom list. It calls a model provider over HTTPS and keeps the provider key on the server. The Android client never sends bids, lineups or player details to the server. Judging always runs locally.
 
 ## Run the service
 
@@ -11,7 +11,7 @@ Use Node.js 22 or later. No third-party packages are required.
 1. Run `node server.test.mjs` from this directory. The tests use mock responses and make no external model calls.
 2. Set the three environment variables below in the server environment. Load the key from a secret manager. Keep it out of the APK, repository and logs.
 3. Run `node server.mjs`. The process listens on `127.0.0.1:8787`.
-4. Forward `/plan` and `/judge` to that port through an access-controlled HTTPS gateway with a valid TLS certificate. A private network is one option.
+4. Forward `/plan` to that port through an access-controlled HTTPS gateway with a valid TLS certificate. A private network is one option.
 5. Enter the gateway's base address in the game's settings, for example `https://game.example.org`. The client appends the route names.
 
 | Variable | Value |
@@ -52,7 +52,9 @@ The four internal groups hold crowd favorites, everyday choices, unexpected pick
 
 Groups may differ in size by at most one item. The four positive integer weights must total 100. Preset categories keep their own criteria. The app can request extra candidates to reduce repeats without sharing previous pools. It chooses the exact number of items and fixes their order before the first bid. A manually entered list skips pool generation.
 
-### Review the final rosters
+### Legacy roster reviews
+
+The following route is retained for clients through version 1.1. Current Android builds do not call it.
 
 `POST /judge` receives the category title, four criteria, language and two anonymous rosters. The client sorts the items and rosters into a consistent order. Player names, prices, budgets and prior results stay on the device. Online judging includes custom category names and items, so avoid entering sensitive information.
 

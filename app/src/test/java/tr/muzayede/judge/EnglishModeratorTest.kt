@@ -70,7 +70,6 @@ class EnglishModeratorTest {
         assertEquals("tr", Json.decodeFromString<Category>(legacyJson).language)
         assertEquals(english, Json.decodeFromString<Category>(Json.encodeToString(english)))
         assertTrue(Json.encodeToString(PoolRequest("Tema", 4)).contains("\"language\":\"tr\""))
-        assertTrue(Json.encodeToString(JudgeRequest("Tema", tr.criteria, emptyList())).contains("\"language\":\"tr\""))
     }
 
     @Test fun customEnglishListDeduplicatesCapitalIAndUsesEnglishFeedback() = runBlocking {
@@ -88,24 +87,18 @@ class EnglishModeratorTest {
         assertTrue(failure.message.orEmpty().contains("6 unique items"))
     }
 
-    @Test fun presetAndSavedLanguageOverrideTheCurrentInterfaceForBothRequests() = runBlocking {
-        val requests = mutableListOf<String>()
-        val service = object : AIService {
-            override suspend fun plan(request: PoolRequest): PoolResponse {
-                requests.add(request.language)
-                return PoolResponse(english.groups, english.criteria)
-            }
-            override suspend fun judge(request: JudgeRequest): JudgeResponse {
-                requests.add(request.language)
-                throw java.io.IOException("Offline")
-            }
-        }
-        val moderator = Moderator(service, language = "tr")
-        val plan = moderator.plan(english.title, english, emptyList(), 4, emptySet())
+    @Test fun generatorOnlyReceivesCustomCategories() = runBlocking {
+        val requests = mutableListOf<PoolRequest>()
+        val moderator = Moderator(AIService { request ->
+            requests.add(request)
+            PoolResponse(english.groups, english.criteria)
+        }, language = "en")
+        val preset = moderator.plan(english.title,english,emptyList(),4,emptySet())
+        assertFalse(preset.online)
+        val plan = moderator.plan("Dinner",null,emptyList(),4,emptySet())
         assertTrue(plan.online)
-        val verdict = moderator.judge(plan.category, plan.pool.chunked(2))
+        val verdict = moderator.judge(plan.category,plan.pool.chunked(2))
         assertFalse(verdict.online)
-        assertTrue(verdict.reviews.all { it.comment.contains("judges") })
-        assertEquals(listOf("en", "en"), requests)
+        assertEquals(listOf(PoolRequest("Dinner",4,"en")),requests)
     }
 }

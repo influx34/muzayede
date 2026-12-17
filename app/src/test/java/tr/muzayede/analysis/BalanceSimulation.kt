@@ -13,6 +13,8 @@ import tr.muzayede.engine.Phase
 import tr.muzayede.engine.Round
 import tr.muzayede.engine.Series
 import tr.muzayede.judge.Category
+import tr.muzayede.judge.LineupModel
+import tr.muzayede.judge.LocalJudge
 import tr.muzayede.judge.Moderator
 
 /**
@@ -22,7 +24,7 @@ import tr.muzayede.judge.Moderator
 class BalanceSimulation {
     private companion object {
         const val SEED = 712_367
-        const val TOURNAMENTS = 5_000 // per language
+        const val TOURNAMENTS = 10_000 // per language
         const val ROUNDS = 5
         const val BUDGET = 20
         const val SLOTS = 5
@@ -34,9 +36,16 @@ class BalanceSimulation {
         if (System.getenv("MUZAYEDE_SIMULATION") != "1") return
         val module = listOf(File("."), File("app")).first { File(it, "src/main/assets").isDirectory }
         val reports = File(module, "build/reports/simulation").apply { mkdirs() }
+        val asset = File(module, "src/main/assets/${LineupModel.FILE}")
+        val model = if (asset.exists()) requireNotNull(LineupModel.load(asset.inputStream())) else null
+        val baseline = mutableListOf("category,series,score_a,score_b")
+        val sampled = mutableSetOf<Int>()
         val all = Stats()
         val totals = mutableListOf<String>()
         val categories = mutableListOf<String>()
+        // One row per match. No names, prices, bids, scores or prior results enter the training data.
+        val examples = StringBuilder("catalog,series,category,a,b\n")
+        val prefix = mutableListOf(Stats.header(true))
         runBlocking {
             listOf("tr" to "categories.json", "en" to "categories_en.json").forEachIndexed { langIndex, pair ->
                 val (lang, file) = pair
@@ -47,11 +56,15 @@ class BalanceSimulation {
                 check(byTitle.size == 105 && catalog.size == byTitle.size)
                 check(catalog.all { it.language == lang })
                 val total = Stats()
+                val ids = catalog.mapIndexed { i, cat -> cat.title to (i + langIndex * catalog.size) }.toMap()
+                val itemIds = catalog.associate { cat ->
+                    cat.title to cat.groups.flatten().sorted().withIndex().associate { it.value to it.index }
+                }
                 // Separate streams prevent auction length from influencing the
                 // next draw, the opening player or the tournament schedule.
                 val base = SEED + langIndex * 100
                 val schedule = Random(base)
-                val moderator = Moderator(null, Random(base + 1), lang)
+                val moderator = Moderator(null, Random(base + 1), lang, model)
                 val openers = Random(base + 2)
                 val preferences = Random(base + 3)
                 val tactics = Random(base + 4)
@@ -59,7 +72,7 @@ class BalanceSimulation {
                 var order = emptyList<Category>()
 
                 // Shuffled blocks of 105 guarantee 5 distinct categories per
-                // tournament and 238 or 239 rounds per category.
+                // tournament and 476 or 477 rounds per category.
                 check(catalog.size % ROUNDS == 0)
                 repeat(TOURNAMENTS) { t ->
                     var series = Series(names, BUDGET, SLOTS)
@@ -75,7 +88,21 @@ class BalanceSimulation {
                         recent[cat.title] = plan.pool.toSet()
                         val start = Engine.start(names, BUDGET, SLOTS, cat.title, plan.pool, openers)
                         val played = play(start, preferences, tactics)
+                        val items = itemIds.getValue(cat.title)
+                        examples.append("$lang,$t,${ids.getValue(cat.title)}")
+                        played.game.rosters.forEach { lineup ->
+                            examples.append(',').append(lineup.map { items.getValue(it) }.sorted().joinToString(" "))
+                        }
+                        examples.append('\n')
+                        // Retain an isolated reference for evaluating the old rules on the
+                        // same 210 direct comparisons. The trainer never reads this file.
+                        val categoryId = ids.getValue(cat.title)
+                        if (t >= 9234 && sampled.add(categoryId)) {
+                            val scores = played.game.rosters.map { LocalJudge.review(cat, it.sorted()).total }
+                            baseline.add("$categoryId,$t,${scores.joinToString(",")}")
+                        }
                         val verdict = moderator.judge(plan.category, played.game.rosters)
+                        check(verdict.onDevice == (model != null))
                         check(!verdict.online && verdict.reviews.size == 2)
                         verdict.reviews.forEach { review ->
                             check(review.total in 0..100 && review.scores.size == cat.criteria.size)
@@ -93,16 +120,21 @@ class BalanceSimulation {
                     check(series.wins == List(2) { seat -> series.rounds.count { it.winner == seat } })
                     total.finishSeries(series)
                     all.finishSeries(series)
+                    if (t == 4999) prefix.add(total.row(lang))
                 }
                 check(total.rounds == TOURNAMENTS * ROUNDS && total.series == TOURNAMENTS)
                 totals.add(total.row(lang))
                 byTitle.forEach { (title, stats) ->
-                    check(stats.rounds in 238..239)
+                    check(stats.rounds in 476..477)
                     categories.add(stats.row(lang, title))
                 }
             }
         }
-        check(all.rounds == 50_000 && all.series == 10_000 && categories.size == 210)
+        check(all.rounds == 100_000 && all.series == 20_000 && categories.size == 210)
+        File(reports, "lineups.csv").writeText(examples.toString())
+        check(sampled.size == 210)
+        File(reports,"reference.csv").writeText(baseline.joinToString("\n", postfix = "\n"))
+        File(reports, "first5000.csv").writeText(prefix.joinToString("\n", postfix = "\n"))
         totals.add(all.row("all"))
         File(reports, "aggregate.csv").writeText((listOf(Stats.header(true)) + totals).joinToString("\n", postfix = "\n"))
         File(reports, "categories.csv").writeText((listOf(Stats.header(false)) + categories).joinToString("\n", postfix = "\n"))

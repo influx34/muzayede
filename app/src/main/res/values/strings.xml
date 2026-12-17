@@ -44,7 +44,8 @@
     <string name="sell">"SELL"</string>
     <string name="jury_scores">"Scorecard"</string>
     <string name="tie_title">"It’s a tie!"</string>
-    <string name="ai_judge">"AI judge"</string>
+    <string name="ai_judge">"Online AI judge"</string>
+    <string name="device_judge">"Offline • Trained judge"</string>
     <string name="offline_judge">"Offline automatic scoring"</string>
     <string name="share">"Share results"</string>
     <string name="round_result">"Round results"</string>
@@ -89,12 +90,11 @@
     <string name="replace_explanation">"The current game will end. Completed rounds will stay in history."</string>
     <string name="replace_confirm">"Start new game"</string>
     <string name="gavel_sound">"Gavel sound"</string>
-    <string name="moderator">"Moderator"</string>
-    <string name="offline_mode">"Offline mode"</string>
-    <string name="ai_connection">"AI connection"</string>
-    <string name="offline_summary">"Leave the address blank to play offline. If the server is unavailable, the built-in judge takes over."</string>
-    <string name="server_address">"HTTPS server address"</string>
-    <string name="server_privacy">"Use a trusted Müzayede server. Never enter an API key here. When connected, the server receives the category, criteria and anonymous lineups."</string>
+    <string name="moderator">"Custom item generator"</string>
+    <string name="offline_mode">"On-device judge"</string>
+    <string name="offline_summary">"A model trained on 20,000 tournaments scores preset categories. Custom lists use local rules. Both work offline."</string>
+    <string name="server_address">"Optional HTTPS server"</string>
+    <string name="server_privacy">"Only empty custom lists use the server. It receives the category, language and item count. Judging stays on your device. Never enter an API key."</string>
     <string name="save">"Save"</string>
     <string name="build_roster">"Build your lineup"</string>
     <string name="bid_in_turn">"Take turns bidding"</string>

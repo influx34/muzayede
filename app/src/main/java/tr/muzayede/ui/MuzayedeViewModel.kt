@@ -48,6 +48,13 @@ data class MuzayedeState(
 
 class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
     private val store = MuzayedeStore(app)
+    private val offlineModel by lazy {
+        try {
+            LineupModel.load(app.assets.open(LineupModel.FILE))
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
     private val _state = MutableStateFlow(MuzayedeState())
     val state = _state.asStateFlow()
     private val s get() = _state.value
@@ -145,14 +152,17 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         val title = cfg.preset?.title ?: cfg.title.trim()
-        val moderation = Moderator(s.options.endpoint, s.options.language)
+        // Built-in catalogs keep their exact item set. The server only fills empty custom lists.
+        val endpoint = if (cfg.preset == null && cfg.manual.isBlank()) s.options.endpoint else ""
+        val moderation = Moderator(endpoint, s.options.language)
         val plan = io {
             moderation.plan(title, cfg.preset, cfg.manual.lines(), cfg.capacity * 2, store.recent(title))
         }
         val game = Engine.start(names, cfg.budget, cfg.capacity, plan.category.title, plan.pool)
         val series = previous?.series ?: if (cfg.tournament) Series(names, cfg.budget, cfg.capacity) else null
         val id = maxOf(System.currentTimeMillis(), (series?.rounds?.lastOrNull()?.time ?: 0) + 1)
-        val active = Session(previous?.id ?: id, Match(id, game, plan.category), series, previous?.tieBreak == true)
+        val match = Match(id, game, plan.category)
+        val active = Session(previous?.id ?: id, match, series, previous?.tieBreak == true)
         // Keep completed rounds when replacing a tournament with a new game.
         val abandoned = s.session?.series?.takeIf { !cfg.continuing && it.rounds.isNotEmpty() }
         io { store.save(active, ended = abandoned, newPool = game) }
@@ -202,7 +212,10 @@ class MuzayedeViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun evaluate(active: Session) {
         val match = requireNotNull(active.match)
         _state.update { it.copy(loading = ui(R.string.judging)) }
-        val verdict = io { Moderator(s.options.endpoint, s.options.language).judge(match.category, match.game.rosters) }
+        val verdict = io {
+            Moderator(null, language = match.category.language, model = offlineModel)
+                .judge(match.category, match.game.rosters)
+        }
         val round = Round(match.game, verdict, match.id, match.category.criteria, match.automatic)
         val series = active.series?.add(round)
         val ended = series != null && active.tieBreak && series.champion != null

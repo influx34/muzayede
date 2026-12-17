@@ -215,12 +215,10 @@ private fun SettingsForm(options: Options, vm: MuzayedeViewModel, language: Stri
                 Switch(audio,{ audio=it })
             }
         }
+        Label(ui(R.string.offline_mode))
+        Hint(ui(R.string.offline_summary), Modifier.fillMaxWidth())
         Label(ui(R.string.moderator))
         BoxCard {
-            Text(if(endpoint.isBlank()) ui(R.string.offline_mode) else ui(R.string.ai_connection),color=Green,fontWeight=FontWeight.Bold)
-            Gap(8)
-            Hint(ui(R.string.offline_summary))
-            Gap(12)
             Field(endpoint,ui(R.string.server_address),Modifier.fillMaxWidth()) { endpoint=it.take(300) }
             if (!validAddress) {
                 Gap(8)
@@ -234,7 +232,7 @@ private fun SettingsForm(options: Options, vm: MuzayedeViewModel, language: Stri
             vm.saveOptions(Options(audio,endpoint.trim(),language))
         }
         Gap(24)
-        Caption("Müzayede   ·   1.1.0")
+        Caption("Müzayede   ·   " + tr.muzayede.BuildConfig.VERSION_NAME)
     }
 }
 

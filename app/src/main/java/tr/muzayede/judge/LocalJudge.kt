@@ -185,6 +185,16 @@ internal object LocalJudge {
         val scores = category.criteria.mapIndexed { i, criterion ->
             (signals[i].coerceIn(0.0, 1.0) * criterion.weight).roundToInt()
         }
+        return describe(category, scores, focus)
+    }
+
+    /** Commentary stays local and cannot change the predicted points. */
+    fun describe(category: Category, scores: List<Int>, focus: String): Review {
+        val lang = category.language
+        val english = lang == "en"
+        val title = category.title.key(lang)
+        val manual = category.groups.size == 1
+        val labels = category.criteria.map { it.name.key(lang) }
         val ratios = scores.indices.map { scores[it].toDouble() / category.criteria[it].weight }
         val strongest = ratios.indices.maxBy { ratios[it] }
         val weakest = ratios.indices.reversed().minBy { ratios[it] }

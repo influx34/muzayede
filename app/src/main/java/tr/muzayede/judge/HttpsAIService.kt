@@ -13,9 +13,6 @@ internal class HttpsAIService(private val base: String) : AIService {
     override suspend fun plan(request: PoolRequest): PoolResponse =
         Json.decodeFromString(post("/plan", Json.encodeToString(request)))
 
-    override suspend fun judge(request: JudgeRequest): JudgeResponse =
-        Json.decodeFromString(post("/judge", Json.encodeToString(request)))
-
     private suspend fun post(path: String, payload: String): String = withContext(Dispatchers.IO) {
         val connection = URL(base + path).openConnection() as HttpsURLConnection
         try {

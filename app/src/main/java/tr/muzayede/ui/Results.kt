@@ -89,6 +89,11 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
     val canPlay = !s.archived && !s.fromBoard
     val series = s.board
     val title = if(winner == null) ui(R.string.tie_title) else ui(R.string.winner, g.names[winner])
+    val judge = ui(when {
+        round.verdict.online -> R.string.ai_judge
+        round.verdict.onDevice -> R.string.device_judge
+        else -> R.string.offline_judge
+    })
     fun share() {
         val body=buildString {
             appendLine("Müzayede • " + g.category)
@@ -97,7 +102,7 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
                 appendLine(g.names[i]+" ("+round.scores[i]+"/100)")
                 appendLine(g.rosters[i].joinToString(", "))
             }
-            append(if (round.verdict.online) ui(R.string.ai_judge) else ui(R.string.offline_judge))
+            append(judge)
         }
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type="text/plain"
@@ -116,7 +121,7 @@ fun Result(s: MuzayedeState, round: Round, vm: MuzayedeViewModel) {
             Text(if(gap>0) ui.quantity(R.plurals.margin, gap, gap) else ui(R.string.level_score),
                 color=Paper,fontWeight=FontWeight.Bold)
             Gap(14)
-            Caption(if(round.verdict.online) ui(R.string.ai_judge) else ui(R.string.offline_judge), Lilac)
+            Caption(judge, Lilac)
             Gap(10)
             Scores(round)
             if(round.automatic>0) {

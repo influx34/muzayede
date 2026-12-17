@@ -44,7 +44,8 @@
     <string name="sell">"SAT"</string>
     <string name="jury_scores">"Jüri puanları"</string>
     <string name="tie_title">"Berabere!"</string>
-    <string name="ai_judge">"Yapay zekâ jürisi"</string>
+    <string name="ai_judge">"Çevrimiçi yapay zekâ jürisi"</string>
+    <string name="device_judge">"Çevrimdışı • Eğitilmiş jüri"</string>
     <string name="offline_judge">"Çevrimdışı otomatik değerlendirme"</string>
     <string name="share">"Sonucu paylaş"</string>
     <string name="round_result">"Tur sonucu"</string>
@@ -89,12 +90,11 @@
     <string name="replace_explanation">"Devam eden oyun kapanacak. Tamamlanan turlar geçmişte kalacak."</string>
     <string name="replace_confirm">"Yeni oyuna geç"</string>
     <string name="gavel_sound">"Tokmak sesi"</string>
-    <string name="moderator">"Moderatör"</string>
-    <string name="offline_mode">"Çevrimdışı mod"</string>
-    <string name="ai_connection">"Yapay zekâ bağlantısı"</string>
-    <string name="offline_summary">"Adres boşken hazır kategoriler ve otomatik jüri cihazda çalışır. Bağlantı kurulamazsa yerel jüri devreye girer."</string>
-    <string name="server_address">"HTTPS sunucu adresi"</string>
-    <string name="server_privacy">"Yalnızca güvendiğin bir Müzayede sunucusu kullan. API anahtarını buraya yazma. Bağlanırsan kategori, ölçütler ve isimsiz kadrolar sunucuya gönderilir."</string>
+    <string name="moderator">"Özel kategori üreticisi"</string>
+    <string name="offline_mode">"Cihazdaki jüri"</string>
+    <string name="offline_summary">"Hazır kategorileri 20.000 turnuvayla eğitilen model puanlar. Kendi listelerini yerel kurallar değerlendirir. İkisi de internetsiz çalışır."</string>
+    <string name="server_address">"İsteğe bağlı HTTPS sunucusu"</string>
+    <string name="server_privacy">"Sunucu yalnızca boş bıraktığın özel listeleri doldurur. Kategori, dil ve seçenek sayısını alır. Jüri daima cihazda çalışır. API anahtarı girme."</string>
     <string name="save">"Kaydet"</string>
     <string name="build_roster">"Kadronu kur"</string>
     <string name="bid_in_turn">"Sırayla teklif ver"</string>

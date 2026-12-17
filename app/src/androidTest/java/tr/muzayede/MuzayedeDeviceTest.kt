@@ -89,7 +89,7 @@ class MuzayedeDeviceTest {
         tap("Place bid")
         tap("SELL")
         waitText("Final results")
-        compose.onNodeWithText("OFFLINE AUTOMATIC SCORING").assertExists()
+        compose.onNodeWithText("OFFLINE • TRAINED JUDGE").assertExists()
         tap("Main menu")
         tap("Settings")
         tap("Türkçe")
@@ -107,6 +107,23 @@ class MuzayedeDeviceTest {
         tap("SAT")
     }
 
+    @Test fun aConfiguredGeneratorCannotChangePresetScoring() {
+        waitHome()
+        tap("Ayarlar")
+        compose.onNodeWithText("Klasik").assertDoesNotExist()
+        compose.onNodeWithText("İsteğe bağlı HTTPS sunucusu").performScrollTo()
+            .performTextInput("https://example.invalid")
+        tap("Kaydet")
+        waitHome()
+        tap("Yeni Oyun")
+        waitText("Oyunu Başlat")
+        repeat(4) { compose.onNodeWithContentDescription("Kontenjan azalt").performScrollTo().performClick() }
+        tap("Oyunu Başlat")
+        sellFirstBid()
+        waitText("Büyük final")
+        compose.onNodeWithText("ÇEVRİMDIŞI • EĞİTİLMİŞ JÜRİ").assertExists()
+    }
+
     @Test fun firstBidAllowsSaleAndOneSlotTriggersFinal() {
         waitHome()
         tap("Yeni Oyun")
@@ -115,7 +132,7 @@ class MuzayedeDeviceTest {
         tap("Oyunu Başlat")
         sellFirstBid()
         waitText("Büyük final")
-        compose.onNodeWithText("ÇEVRİMDIŞI OTOMATİK DEĞERLENDİRME").assertExists()
+        compose.onNodeWithText("ÇEVRİMDIŞI • EĞİTİLMİŞ JÜRİ").assertExists()
         compose.onNodeWithText("Kontenjan dolunca kalan 1 ürün",substring=true).assertExists()
     }
 
@@ -172,6 +189,7 @@ class MuzayedeDeviceTest {
             assertNull(db.restore())
             val round = requireNotNull(db.history().first { it.id == start.id && it.round != null }.round)
             assertEquals(2, round.automatic)
+            assertTrue(round.verdict.onDevice)
             assertEquals(listOf(0, 0), round.game.balances)
             assertEquals(listOf(pool[0], pool[1], pool[3]), round.game.rosters[first])
             assertEquals(listOf(pool[2], pool[4], pool[5]), round.game.rosters[1 - first])

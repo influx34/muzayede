@@ -12,8 +12,8 @@ Would you spend your last point on pancakes? If you do, your opponent gets to de
 
 <p align="center">
   <img src="docs/home.png" width="31%" alt="Home screen with game and tournament modes">
-  <img src="docs/auction.png" width="31%" alt="Sam bids three points for Greek yogurt. Alex can raise or sell.">
-  <img src="docs/results.png" width="31%" alt="Alex wins the breakfast round with 88 points to Sam’s 60">
+  <img src="docs/auction.png" width="31%" alt="A breakfast auction with a live bid and two lineups">
+  <img src="docs/results.png" width="31%" alt="The on-device judge compares two breakfast menus across four criteria">
 </p>
 
 ## Play a round
@@ -33,9 +33,11 @@ In **New tournament**, each round win adds one point to the series. Draws award 
 
 Each draw favors items that did not appear the last time you played that category. Once the first item appears, the entire pool is fixed. Changing languages keeps saved rounds intact.
 
-The **offline judge** runs on the device. It uses a deterministic scoring rubric, including item profiles, variety and how well the picks fit together. For custom lists, it uses word patterns such as shared sounds and distinct initials. Only the category and completed lineups affect the scores. Player identities, prices, remaining points and previous wins are excluded.
+The **on-device judge** scores all 210 built-in categories without an internet connection. Its [66 KiB scoring model](training/README.md) learned from 200,000 simulated lineups. It predicts points for each criterion from the picks and the mix of roles they fill. Bids, budgets, player names and prior wins never enter the model.
 
-The [optional AI moderator](moderator/README.md) can generate items and score anonymous lineups through a server you configure. The app checks the response and computes the totals. If the service fails, built-in categories and offline scoring remain available. No provider key ships in the app.
+Everyone plays with the same built-in judge. Feedback uses local phrases tied to the category and strongest pick. Custom lists use a separate word game based on shared sounds, vocabulary and initials. Saved results retain their original scores.
+
+The [optional generator](moderator/README.md) can fill an empty custom list through a server you configure. It receives only the category title, language and requested item count. All judging stays on your device. No provider key ships in the app.
 
 ## Install and save
 
@@ -55,7 +57,7 @@ node moderator/server.test.mjs
 
 On Windows use `.\gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Run device tests on a dedicated emulator because they create games and tournament records. The server tests run on Node.js 22+ with a local mock provider.
 
-The [balance check](docs/balance.md) runs 10,000 five-round tournaments using the production engine and offline judge. It reports win rates, ties, margins and how each item changed hands.
+The [balance check](docs/balance.md) runs 20,000 five-round tournaments using the production engine and offline judge. It reports win rates, ties, margins and how each item changed hands.
 
 ### Project layout
 

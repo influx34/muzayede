@@ -2,8 +2,6 @@ package tr.muzayede.judge
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -42,15 +40,8 @@ class ModeratorTest {
         assertNotEquals(first.balances, second.balances)
         assertEquals(first.rosters, second.rosters)
         assertEquals(offline.judge(breakfast, first.rosters), offline.judge(breakfast, second.rosters))
-        val fake = FakeAI()
-        val online = Moderator(fake)
-        online.judge(breakfast, first.rosters)
-        online.judge(breakfast, second.rosters)
-        assertEquals(fake.requests.first(), fake.requests.last())
-        val request = Json.encodeToString(fake.requests.first())
-        listOf("Oyuncu 1", "Oyuncu 2", "budget", "price", "wins", "sales", "groups").forEach {
-            assertFalse(request.contains(it))
-        }
+        val offlineOnly = Moderator(AIService { error("Judging must never call the generator") })
+        assertEquals(offlineOnly.judge(breakfast,first.rosters),offlineOnly.judge(breakfast,second.rosters))
     }
 
     @Test fun balancedPoolSelectsAllNewNamesBeforeReusingAny() = runBlocking {
@@ -76,29 +67,19 @@ class ModeratorTest {
         a.reviews.forEach { review -> assertTrue(review.total in 0..100) }
     }
 
-    @Test fun onlineIsAnonymousAndSideIndependent() = runBlocking {
-        val fake = FakeAI()
-        val moderator = Moderator(fake)
-        val a = moderator.judge(breakfast, rosters)
-        val b = moderator.judge(breakfast, rosters.map { it.reversed() }.reversed())
-        assertTrue(a.online && b.online)
-        assertEquals(fake.requests.first(), fake.requests.last())
-        assertEquals(a.reviews, b.reviews.reversed())
-        assertEquals(90, a.reviews[1].total)
-    }
-
-    @Test fun invalidAiCannotPoisonPoolOrScores() = runBlocking {
-        val invalid = object : FakeAI() {
-            override suspend fun plan(request: PoolRequest) =
-                PoolResponse(List(4) { listOf("Aynı ürün") }, breakfast.criteria)
-            override suspend fun judge(request: JudgeRequest) =
-                JudgeResponse(List(2) { Review(listOf(31, 30, 20, 19), "A", "B", "C") })
-        }
-        val moderator = Moderator(invalid)
+    @Test fun presetCannotBeChangedByServer() = runBlocking {
+        val moderator = Moderator(AIService { error("Presets must never call the generator") })
         val plan = moderator.plan(breakfast.title, breakfast, emptyList(), 4, emptySet())
         assertFalse(plan.online)
-        assertEquals(4, plan.pool.distinct().size)
+        assertEquals(4, plan.pool.size)
         assertEquals(offline.judge(breakfast, rosters), moderator.judge(breakfast, rosters))
+    }
+
+    @Test fun invalidGeneratedItemsAreRejected() {
+        val invalid = AIService { PoolResponse(List(4) { listOf("Aynı ürün") }, breakfast.criteria) }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { Moderator(invalid).plan("Demo", null, emptyList(), 4, emptySet()) }
+        }
     }
 
     @Test fun customPlanUsesServerOrManualNames() = runBlocking {
@@ -122,10 +103,10 @@ class ModeratorTest {
 
     @Test fun cancellationIsPropagated() {
         val fake = object : FakeAI() {
-            override suspend fun judge(request: JudgeRequest): JudgeResponse = throw CancellationException()
+            override suspend fun plan(request: PoolRequest): PoolResponse = throw CancellationException()
         }
         assertThrows(CancellationException::class.java) {
-            runBlocking { Moderator(fake).judge(breakfast, rosters) }
+            runBlocking { Moderator(fake).plan("Demo",null,emptyList(),4,emptySet()) }
         }
     }
 
@@ -139,16 +120,7 @@ class ModeratorTest {
     }
 
     private open inner class FakeAI : AIService {
-        val requests = mutableListOf<JudgeRequest>()
         override suspend fun plan(request: PoolRequest) =
             PoolResponse(breakfast.groups.map { it.take(1) }, breakfast.criteria)
-
-        override suspend fun judge(request: JudgeRequest): JudgeResponse {
-            requests.add(request)
-            return JudgeResponse(listOf(
-                Review(listOf(25, 25, 20, 20), "Kadro", "Renk", "Tatlı"),
-                Review(listOf(20, 20, 15, 10), "Uyum", "Denge", "Tuzlu")
-            ))
-        }
     }
 }

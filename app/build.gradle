@@ -18,8 +18,8 @@ android {
         applicationId 'tr.muzayede.oyun'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {
@@ -42,7 +42,10 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
-    buildFeatures { compose true }
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
     bundle {
         language { enableSplit = false }
     }
@@ -70,6 +73,8 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     inputs.property('simulate', System.getenv('MUZAYEDE_SIMULATION') ?: '0')
+    inputs.files(fileTree('src/main/assets') { include 'judge.bin' })
+    inputs.files(rootProject.fileTree('training') { include 'parity.csv' })
     inputs.file('src/main/assets/categories.json')
     inputs.file('src/main/assets/categories_en.json')
 }

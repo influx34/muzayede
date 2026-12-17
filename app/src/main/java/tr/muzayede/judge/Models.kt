@@ -32,7 +32,12 @@ data class Review(
 }
 
 @Serializable
-data class Verdict(val reviews: List<Review>, val online: Boolean)
+data class Verdict(
+    val reviews: List<Review>,
+    val online: Boolean,
+    // Older saves used deterministic rules for every offline score.
+    val onDevice: Boolean = false
+)
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -41,22 +46,8 @@ data class PoolRequest(val title: String, val count: Int, @EncodeDefault val lan
 @Serializable
 data class PoolResponse(val groups: List<List<String>>, val criteria: List<Criterion>)
 
-/** No player names, acquisition order, prices, balances or history enter this request. */
-@OptIn(ExperimentalSerializationApi::class)
-@Serializable
-data class JudgeRequest(
-    val title: String,
-    val criteria: List<Criterion>,
-    val rosters: List<List<String>>,
-    @EncodeDefault val language: String = "tr"
-)
-
-@Serializable
-data class JudgeResponse(val reviews: List<Review>)
-
-interface AIService {
+fun interface AIService {
     suspend fun plan(request: PoolRequest): PoolResponse
-    suspend fun judge(request: JudgeRequest): JudgeResponse
 }
 
 private val tr = Locale("tr", "TR")

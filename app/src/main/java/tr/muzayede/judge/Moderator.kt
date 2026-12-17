@@ -5,18 +5,19 @@ import java.net.URI
 import kotlin.random.Random
 
 /**
- * The moderator only runs before bidding and after the last sale.
+ * Network generation is limited to empty custom lists. Judging always stays local.
  * A missing or invalid endpoint leaves the app entirely offline.
  */
 class Moderator(
     private val service: AIService?,
     private val random: Random = Random.Default,
-    private val language: String = "tr"
+    private val language: String = "tr",
+    private val model: LineupModel? = null
 ) {
-    constructor(endpoint: String, language: String = "tr") : this(
+    constructor(endpoint: String, language: String = "tr", model: LineupModel? = null) : this(
         endpoint.trim().trimEnd('/').takeIf { it.isNotEmpty() && validEndpoint(it) }
             ?.let { HttpsAIService(it) },
-        language = language
+        language = language, model = model
     )
 
     companion object {
@@ -62,6 +63,7 @@ class Moderator(
             return Plan(category, draw(category.groups, count, used, lang), false)
         }
 
+        if (preset != null) return Plan(preset, draw(preset.groups, count, used, lang), false)
         val online = tryAI {
             // Request extra choices when helpful without sharing the previous pool.
             val requested = maxOf(4, count + if (used.isEmpty()) 0 else 8)
@@ -74,24 +76,19 @@ class Moderator(
             require(items.distinctBy { it.key(lang) }.size == requested)
             require(items.distinctBy { it.key() }.size == requested)
             require(response.criteria.validCriteria(lang))
-            val category = Category(name, groups, preset?.criteria ?: response.criteria, lang)
+            val category = Category(name, groups, response.criteria, lang)
             Plan(category, draw(groups, count, used, lang), true)
         }
         if (online != null) return online
-        requireNotNull(preset) {
-            if (english && service == null)
-                "To play offline, enter $count unique items or choose a preset category."
-            else if (english)
-                "The moderator is unavailable. Enter $count unique items or choose a preset category."
-            else if (service == null)
-                "Çevrimdışı oynamak için $count farklı seçenek yaz veya hazır bir kategori seç."
-            else
-                "Moderatöre ulaşılamadı. $count farklı seçenek yazabilir veya hazır kategori seçebilirsin."
-        }
-        return Plan(preset, draw(preset.groups, count, used, lang), false)
+        throw IllegalArgumentException(when {
+            english && service == null -> "To play offline, enter $count unique items or choose a preset category."
+            english -> "The generator is unavailable. Enter $count unique items or choose a preset category."
+            service == null -> "Çevrimdışı oynamak için $count farklı seçenek yaz veya hazır bir kategori seç."
+            else -> "Üreticiye ulaşılamadı. $count farklı seçenek yazabilir veya hazır kategori seçebilirsin."
+        })
     }
 
-    suspend fun judge(category: Category, rosters: List<List<String>>): Verdict {
+    fun judge(category: Category, rosters: List<List<String>>): Verdict {
         val lang = category.language
         require(rosters.size == 2 && rosters[0].isNotEmpty() && rosters[0].size == rosters[1].size) {
             if (lang == "en") "Both rosters must be full." else "Her iki kadro da dolu olmalı."
@@ -99,20 +96,9 @@ class Moderator(
         require(category.criteria.validCriteria(lang)) {
             if (lang == "en") "The judging criteria must add up to 100." else "Jüri ölçütlerinin toplamı 100 olmalı."
         }
-        // Canonical ordering makes the request independent of auction order and player side.
         val anonymous = rosters.map { roster -> roster.sortedBy { it.key(lang) } }
-        val order = anonymous.indices.sortedBy { anonymous[it].joinToString("\n") { item -> item.key(lang) } }
-        return tryAI {
-            val result = judge(JudgeRequest(category.title, category.criteria, order.map { anonymous[it] }, lang))
-            require(result.reviews.size == 2)
-            result.reviews.forEach { review ->
-                require(review.scores.size == category.criteria.size)
-                require(review.scores.indices.all { review.scores[it] in 0..category.criteria[it].weight })
-                require(review.strength.validLabel(220) && review.weakness.validLabel(220))
-                require(review.comment.validLabel(300))
-            }
-            Verdict(anonymous.indices.map { result.reviews[order.indexOf(it)] }, true)
-        } ?: Verdict(anonymous.map { LocalJudge.review(category, it) }, false)
+        return model?.review(category, anonymous)
+            ?: Verdict(anonymous.map { LocalJudge.review(category, it) }, false)
     }
 
     private suspend fun <T> tryAI(block: suspend AIService.() -> T): T? {
