@@ -3,6 +3,7 @@
 const $ = sel => document.querySelector(sel)
 const root = $('#app')
 const modal = $('#dialog')
+const build = document.documentElement.dataset.build
 const key = 'muzayede.web.v1'
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -29,6 +30,7 @@ const locale = () => t('tr-TR','en-US')
 const catalogs = {}
 let view = 'home', epoch=0, lastMessage, dialogAccept, draft, amount, archive, selected, parentSeries
 let offline=false, lastBid=-Infinity
+let registration, checking=false, pendingUpdate=false, reloading=false, lastCheck=0
 function toast(msg) {
   clearTimeout(lastMessage)
   $('#toast').textContent = msg
@@ -147,6 +149,7 @@ function dialog(title,content,action,go) {
   modal.showModal()
 }
 function home(animate=true) {
+  if (applyUpdate()) return
   const a=db.active
   const audible=db.music||db.sound
   const paused=a && (a.match?.game.category || a.names.map(escape).join(' · '))
@@ -200,6 +203,7 @@ function settings() {
     </section>
     <section class="panel"><h2>${t('Çevrimdışı oyun','Offline play')}</h2>
     <b id="status"></b>
+    ${'serviceWorker' in navigator ? btn('update',t('Güncellemeleri kontrol et','Check for updates'),'Reload') : ''}
     <p>${t('Hazır kategorileri telefondaki eğitilmiş jüri, özel listeleri yerel sözcük kuralları değerlendirir. İsimler, teklifler ve kalan puanlar sonucu etkilemez.',
       'A trained judge scores preset categories on your device. Custom lists use local word rules. Names, bids and remaining points never affect the verdict.')}</p>
     <p>${t('Geçmiş bu cihazda kalır. Site verilerini temizlersen kayıtlar silinir.',
@@ -212,6 +216,81 @@ function status() {
   if (!$('#status')) return
   $('#status').classList.toggle('green',offline)
   $('#status').textContent=offline?t('Çevrimdışı oynamaya hazır','Ready to play offline'):t('Çevrimdışı kullanım henüz hazır değil.','Offline copy not ready yet.')
+  const update=$('[data-act="update"]')
+  if (update) {
+    update.disabled=checking
+    update.innerHTML=icon('Reload')+(pendingUpdate?t('Şimdi güncelle','Update now'):
+      checking?t('Kontrol ediliyor…','Checking…'):t('Güncellemeleri kontrol et','Check for updates'))
+  }
+}
+// Switching the offline copy must never restart an auction, interrupt a
+// transfer, close a dialog or discard fields on a setup screen.
+function applyUpdate() {
+  if (!pendingUpdate || document.hidden || modal.open || !writable) return false
+  if (!reloading) {
+    reloading=true
+    location.reload()
+  }
+  return true
+}
+async function checkUpdate(manual=false) {
+  if (checking || document.hidden) return
+  if (pendingUpdate) {
+    if (view==='home' || (manual && view==='settings')) applyUpdate()
+    return
+  }
+  if (!manual && Date.now()-lastCheck<60000) return
+  checking=true
+  status()
+  try {
+    if (!registration) registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+    else await registration.update()
+    lastCheck=Date.now()
+    const worker=registration.installing || registration.waiting
+    if (worker) {
+      await new Promise((resolve,reject)=>{
+        function changed() {
+          if (worker.state==='activated') resolve()
+          if (worker.state==='redundant') reject(Error('Offline update failed'))
+        }
+        worker.addEventListener('statechange',changed)
+        changed()
+      })
+    }
+    navigator.serviceWorker.controller?.postMessage('game-build')
+    if (manual && view==='settings' && !worker && !pendingUpdate)
+      toast(t('Oyun güncel.','The game is up to date.'))
+  } catch {
+    if (manual) toast(t('Güncelleme kontrol edilemedi. Bağlantını kontrol et.','Could not check for updates. Check your connection.'))
+  } finally {
+    checking=false
+    status()
+  }
+}
+function watchUpdates() {
+  const sw=navigator.serviceWorker
+  if (!sw) return
+  const identify=()=>sw.controller?.postMessage('game-build')
+  sw.addEventListener('message',event=>{
+    if (event.source!==sw.controller || event.data?.type!=='game-build') return
+    offline=true
+    pendingUpdate=event.data.build!==build
+    status()
+    if (view==='home') applyUpdate()
+  })
+  sw.addEventListener('controllerchange',identify)
+  sw.ready.then(()=>{offline=true;status();identify()})
+  const foreground=()=>{
+    if (document.hidden) return
+    identify()
+    checkUpdate()
+  }
+  window.addEventListener('online',()=>{lastCheck=0;foreground()})
+  window.addEventListener('pageshow',e=>{if(e.persisted) foreground()})
+  document.addEventListener('visibilitychange',foreground)
+  modal.addEventListener('close',()=>{if(view==='home') applyUpdate()})
+  setInterval(foreground,5*60*1000)
+  foreground()
 }
 function rules() {
   const tips=[
@@ -661,6 +740,7 @@ function dispatch(action) {
     case 'settings': return settings()
     case 'install': return install()
     case 'soundPanel': return quickAudio()
+    case 'update': return checkUpdate(true)
     case 'sound': case 'music': case 'effects': return toggleAudio(action)
     case 'lang0': case 'lang1':
       db.lang=action==='lang0'?'tr':'en'
@@ -736,17 +816,12 @@ document.addEventListener('keydown',e=>{
 })
 // Keep all required assets local. A failed optional sound load never blocks a game.
 async function get(path) {
-  const response=await fetch(path)
+  const response=await fetch(path+'?v='+build)
   if(!response.ok) throw Error(path)
   return response
 }
 async function boot() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
-      offline=true
-      status()
-    }).catch(()=>{})
-  }
+  watchUpdates()
   const [tr,en,buffer]=await Promise.all([
     get('./categories.json').then(r=>r.json()),
     get('./categories_en.json').then(r=>r.json()),

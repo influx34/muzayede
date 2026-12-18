@@ -27,7 +27,7 @@ Would you spend your last point on pancakes? If you do, your opponent gets to de
 
 Desktop builds bundle their Java runtime. These builds have no publisher certificate or Apple notarization. The [release page](https://github.com/influx34/muzayede/releases/latest) has checksums for all packages.
 
-On iPhone, open the game in Safari, select **Share → Add to Home Screen** and open it once from the new icon while online. Check **Settings** for offline readiness. Saves stay on the device and in the app or browser you used.
+On iPhone, open the game in Safari, select **Share → Add to Home Screen** and open it once from the new icon while online. Check **Settings** for offline readiness and updates. Saves stay on the device and in the app or browser you used. If you still see an older interface, [update the web game](https://influx34.github.io/muzayede/update.html) without clearing your saves.
 
 ![The desktop auction with keyboard controls and side-by-side player cards](docs/desktop.png)
 

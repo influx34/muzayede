@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17182e">
+  <title>Müzayede</title>
+  <style>
+    body{margin:0;display:grid;place-items:center;min-height:100vh;background:#101122;color:#f8f6ff;font:17px/1.5 system-ui,sans-serif;text-align:center}
+    main{padding:1.5rem}img{border-radius:22px}h1{color:#ffd05b;margin:.6rem 0}p{margin:.5rem 0 1rem}a{color:#83c8ff}progress{accent-color:#ffd05b}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./icon-180.png" width="92" height="92" alt="">
+    <h1>Müzayede</h1>
+    <p role="status">Checking for updates…</p>
+    <progress></progress>
+    <a href="./" hidden>Open game</a>
+  </main>
+  <script>
+  // This entry point is outside the old cache-first shell. Wait until a
+  // compatible controller owns this tab, then return to the normal game URL.
+  const tr=navigator.language.startsWith('tr')
+  const label=document.querySelector('p')
+  const link=document.querySelector('a')
+  if (tr) {
+    document.documentElement.lang='tr'
+    label.textContent='Güncellemeler kontrol ediliyor…'
+    link.textContent='Oyunu aç'
+  }
+  function fallback() {
+    document.querySelector('progress').hidden=true
+    label.textContent=tr?'Güncelleme doğrulanamadı. Kayıtların korundu.':'Could not verify the update. Your saves are intact.'
+    link.hidden=false
+  }
+  async function update() {
+    const sw=navigator.serviceWorker
+    if (!sw) return location.replace('./')
+    const reg=await sw.register('./sw.js',{updateViaCache:'none'})
+    if (!reg.installing && reg.active) await reg.update()
+    const identify=()=>sw.controller?.postMessage('game-build')
+    sw.addEventListener('message',event=>{
+      if (event.source===sw.controller && event.data?.type==='game-build' && !reg.installing && !reg.waiting)
+        location.replace('./')
+    })
+    sw.addEventListener('controllerchange',identify)
+    sw.ready.then(identify)
+  }
+  setTimeout(fallback,20000)
+  update().catch(fallback)
+  </script>
+</body>
+</html>
